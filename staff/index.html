@@ -234,7 +234,7 @@ function prtDo(d,only){var L=d.rows.filter(function(r){return !only||mine(d,r)})
 function nf(v,c){return Number(v||0).toLocaleString("en-US",{maximumFractionDigits:c=="USD"?2:0})}
 function CN(c){return c=="USD"?"$":"د.ع"}
 function vCash(){return boxHead()+(CMODE=="exp"?vExp():vCash0())}
-function vCash0(){var my=Object.keys(CS).map(function(k){return CS[k].data}).filter(function(t){return t.by==BXK()}).sort(function(a,b){return b.at-a.at}).slice(0,40),cu=CUD[BXK()]||{},ST={new:["⏳ بانتظار موافقة المدير","#b8892b"],ok:["✅ تأكد","#1e8449"],rej:["✕ مرفوض","#c0392b"],cancel:["✕ ملغي","#7d725c"]};
+function vCash0(){var my=Object.keys(CS).map(function(k){return CS[k].data}).filter(function(t){return t.by==BXK()||(!allW()&&CFG.whn&&t.wh==CFG.whn)}).sort(function(a,b){return b.at-a.at}).slice(0,40),cu=CUD[BXK()]||{},ST={new:["⏳ بانتظار موافقة المدير","#b8892b"],ok:["✅ تأكد","#1e8449"],rej:["✕ مرفوض","#c0392b"],cancel:["✕ ملغي","#7d725c"]};
  return '<div class="card"><b>💵 استلام مبلغ من زبون</b><datalist id="csl">'+CUS.map(function(c){return '<option value="'+E(c.n)+'">'}).join("")+'</datalist>'+
  '<input id="csn" list="csl" placeholder="اسم الزبون" oninput="csHint()" autocomplete="off"><div id="csb" style="font-size:13px;margin:-4px 0 8px"></div>'+
  '<div style="display:flex;gap:8px"><input id="csa" type="number" inputmode="decimal" placeholder="المبلغ" style="flex:1;margin:0"><select id="csc" style="flex:0 0 90px;margin:0"><option value="IQD">دينار</option><option value="USD">دولار $</option></select></div>'+
@@ -254,7 +254,7 @@ async function csCancel(id){try{var r=await upd("cash/"+id+".json",function(f){i
 
 /* ===== صندوق المجهز: الصرف (لمستودع مسموح بس) ===== */
 function boxOK(){if(allW())return false;return (PERM.bw||[]).some(function(w){return (w.id&&w.id==CFG.wh)||w.n==CFG.whn})}
-function myXP(){return Object.keys(XP).map(function(k){return XP[k].data}).filter(function(t){return t.by==BXK()}).sort(function(a,b){return b.at-a.at})}
+function myXP(){return Object.keys(XP).map(function(k){return XP[k].data}).filter(function(t){return t.by==BXK()||(!allW()&&CFG.whn&&t.wh==CFG.whn)}).sort(function(a,b){return b.at-a.at})}
 function boxBal(){var cu=CUD[BXK()]||{},b={IQD:cu.IQD||0,USD:cu.USD||0},px=cu.px||[];myXP().forEach(function(t){if(t.status=="new"&&px.indexOf(t.id)<0)b[t.cur]-=t.amt});return b}
 function boxHead(){var b=boxBal();return '<div class="card" style="background:#17140d;color:#e6c274;border-color:#c9a24b"><div style="font-size:13px">👛 رصيد صندوقي (بذمتي)</div><div style="font-size:26px;font-weight:800">'+nf(b.IQD,"IQD")+' د.ع'+(b.USD?' · '+nf(b.USD,"USD")+' $':"")+'</div></div>'+
  '<div class="tb"><button class="'+(CMODE=="exp"?"on":"")+'" onclick="CMODE=\'exp\';render()">💸 صرف</button><button class="'+(CMODE=="rc"?"on":"")+'" onclick="CMODE=\'rc\';render()">💵 قبض من زبون</button></div>'}
@@ -558,7 +558,7 @@ function tRecvGo(id){var t=(T[id]||{}).data;if(!t)return;var rc={},bad=0;t.rows.
  TRC="";var n=Object.keys(rc).length;return tPut(id,function(f){if(f.status!="sent")return;f.status="recv";f.recvBy=CFG.name;f.recvAt=Date.now();if(n)f.rc=rc},n?"✅ تم الاستلام — انسجل فرق بـ"+n+" صنف عند المدير":"✅ تم الاستلام")}
 
 /* ===== رقم نسخة تطبيق المجهزين + يتحدث وحده إذا اكو نسخة أحدث ===== */
-var STF_VER="v99";
+var STF_VER="v100";
 function stfVN(v){return parseInt(String(v||"").replace(/\D/g,""))||0}
 var _render41=render;render=function(){var r=_render41.apply(this,arguments);try{var w=$("who");if(w&&w.textContent.indexOf(STF_VER)<0)w.insertAdjacentHTML("beforeend",' <small style="opacity:.7;font-size:11px">· '+STF_VER+'</small>')}catch(e){}return r};
 async function stfUpdChk(){try{var r=await fetch("./index.html?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;var t=await r.text(),v=(t.match(/STF_VER="([^"]+)"/)||[])[1];if(!v||stfVN(v)<=stfVN(STF_VER))return;
@@ -657,6 +657,13 @@ var _tick51=tick;tick=async function(no,id){var r=await _tick51.apply(this,argum
   var t=SL[sid]&&SL[sid].data,fr=t?await getF(shPath(t)):null,n2=fr&&fr.data&&fr.data.no;if(!n2)return r;
   var j=await getF("jobs/"+n2+".json");if(j&&j.data&&!j.data.closed){var c2=j.data.st&&j.data.st[id];if(!c2||!!c2.ok!=!!want.ok){var u=await upd("jobs/"+n2+".json",function(f){f.st=f.st||{};f.st[id]=want});J[String(n2)]={sha:u.sha,data:u.data};delete J[no];localStorage.setItem("stf_j",JSON.stringify(J));render()}}}catch(e){}
  return r};
+
+/* ===== المدير سوّى «بداية جديدة»: التطبيق يفرّغ حركاته المحلية ويبقي الإعدادات ===== */
+function stfResetChk(){try{var rs=PERM&&PERM.reset;if(!rs)return false;var my=+(localStorage.getItem("stf_reset")||0);if(my>=rs)return false;
+ if(!my&&!localStorage.getItem("stf_j")&&!localStorage.getItem("stf_sl")){localStorage.setItem("stf_reset",rs);return false}
+ J={};R={};CS={};XP={};T={};SL={};SC={cus:[]};CUD={};CUS=[];SI=null;TED=null;
+ ["stf_j","stf_r","stf_cs","stf_xp","stf_t","stf_sl","stf_sc","stf_cud","stf_cus"].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem("stf_reset",rs);msg("🆕 المدير بدا من جديد — انمسحت حركات التجربة");return true}catch(e){return false}}
+var _sync52=sync;sync=async function(){if(CFG.t&&!BUSY){try{var pm=await getF("meta/perm.json");if(pm&&pm.data&&pm.data.reset){PERM.reset=pm.data.reset;if(stfResetChk())render()}}catch(e){}}var r=await _sync52.apply(this,arguments);if(stfResetChk()){render();setTimeout(function(){sync(1)},300)}return r};
 
 /* تنزيل التطبيق على الشاشة */
 var SA0=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true,AIN=/[?&]a=1/.test(location.search);if(AIN)try{localStorage.setItem("stf_inst","1")}catch(e){}
