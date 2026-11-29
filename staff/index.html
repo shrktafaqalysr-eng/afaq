@@ -581,7 +581,7 @@ function tRecvGo(id){var t=(T[id]||{}).data;if(!t)return;var rc={},bad=0;t.rows.
  TRC="";var n=Object.keys(rc).length;return tPut(id,function(f){if(f.status!="sent")return;f.status="recv";f.recvBy=CFG.name;f.recvAt=Date.now();if(n)f.rc=rc},n?"✅ تم الاستلام — انسجل فرق بـ"+n+" صنف عند المدير":"✅ تم الاستلام")}
 
 /* ===== رقم نسخة تطبيق المجهزين + يتحدث وحده إذا اكو نسخة أحدث ===== */
-var STF_VER="v103";
+var STF_VER="v104";
 function stfVN(v){return parseInt(String(v||"").replace(/\D/g,""))||0}
 var _render41=render;render=function(){var r=_render41.apply(this,arguments);try{var w=$("who");if(w&&w.textContent.indexOf(STF_VER)<0)w.insertAdjacentHTML("beforeend",' <small style="opacity:.7;font-size:11px">· '+STF_VER+'</small>')}catch(e){}return r};
 async function stfUpdChk(){try{var r=await fetch("./index.html?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;var t=await r.text(),v=(t.match(/STF_VER="([^"]+)"/)||[])[1];if(!v||stfVN(v)<=stfVN(STF_VER))return;
@@ -909,6 +909,39 @@ function stBellN(){var L=stNot(),n=0;L.forEach(function(x){n+=x.n});var b=$("tlb
  STNP={c:cnt,k:key}}
 tlBell=function(){try{stBellN()}catch(e){}};
 document.addEventListener("pointerdown",function(){try{if(window.Notification&&Notification.permission=="default"&&!localStorage.getItem("stf_npq")){localStorage.setItem("stf_npq","1");Notification.requestPermission()}}catch(e){}},{once:true});
+
+/* ===== v104: دفتر الصندوق بالشكل الجديد: بطاقة الرصيد + حركات ملوّنة ===== */
+function ldTm(ts){try{if(!ts)return "";return new Date(ts).toLocaleTimeString("ar-IQ",{hour:"numeric",minute:"2-digit"})}catch(e){return ""}}
+vLed=function(){var y=LDD||ldYmd(),td=ldYmd(),cu=CUD[BXK()]||{},led=cu.led||{ob:0,from:"",L:[]},P=ldPend();
+ var open=led.ob||0;(led.L||[]).forEach(function(l){if(l[0]<y)open+=l[2]-l[3]});P.forEach(function(l){if(l[0]<y)open+=l[2]-l[3]});
+ var day=(led.L||[]).filter(function(l){return l[0]==y}).map(function(l){return {l:l,p:0}}).concat(P.filter(function(l){return l[0]==y}).map(function(l){return {l:l,p:1}})).sort(function(a,b){return (a.l[5]||0)-(b.l[5]||0)});
+ var run=open,ti=0,to=0;day.forEach(function(o){run+=o.l[2]-o.l[3];ti+=o.l[2];to+=o.l[3]});
+ var KI={x:"💸",r:"🧾",s:"🛒",m:"🏢"},KN={x:"مصروف",r:"قبض",s:"بيع",m:"المدير"};
+ var p=y.split("-"),dd=new Date(+p[0],+p[1]-1,+p[2]),tag=y==td?"اليوم":y==ldAdd(td,-1)?"البارحة":"",old=led.from&&y<led.from,neg=run<0;
+ var rows=day.slice().reverse().map(function(o){var l=o.l,inn=l[2]>0,amt=inn?l[2]:l[3];
+  return '<div style="display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid #EFE8D8'+(o.p?';opacity:.8':'')+'">'+
+   '<span aria-hidden="true" style="width:40px;height:40px;border-radius:50%;flex:0 0 40px;display:flex;align-items:center;justify-content:center;font-size:19px;background:'+(inn?"#E5F4EA":"#FBE7E5")+'">'+(KI[l[4]]||(inn?"⬇":"⬆"))+'</span>'+
+   '<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600;line-height:1.35;word-break:break-word">'+E(l[1]||KN[l[4]]||"")+'</div>'+
+   '<div style="font-size:12px;color:#7A705E">'+(KN[l[4]]||"")+(ldTm(l[5])?' · '+ldTm(l[5]):'')+(o.p?' · <span style="color:#B8892B">⏳ بانتظار المدير</span>':'')+'</div></div>'+
+   '<b dir="ltr" style="font-size:16px;white-space:nowrap;color:'+(inn?"#1E7A45":"#B03A2E")+'">'+(inn?"+ ":"− ")+fm(amt)+'</b></div>'}).join("");
+ var ar=function(t,on,lb){return '<button onclick="'+on+'" aria-label="'+lb+'" style="width:44px;height:44px;flex:0 0 44px;border-radius:12px;border:1px solid #E1D5BA;background:#fff;font:inherit;font-size:20px;color:#8A5A00">'+t+'</button>'};
+ return '<div style="background:#fff;border:1px solid #EBE3D2;border-radius:20px;padding:14px;margin:6px 0 10px">'+
+  '<div style="display:flex;align-items:center;gap:6px">'+ar("›","LDD=ldAdd(LDD||ldYmd(),-1);render()","اليوم اللي قبله")+
+   '<div style="flex:1;text-align:center"><div style="font-size:13px;color:#7A705E">'+(y==td?"الموجود بالصندوق هسه":"باقي آخر اليوم")+'</div>'+
+   '<div dir="ltr" style="font-size:34px;font-weight:800;line-height:1.25;color:'+(neg?"#C0392B":"#1C1810")+'">'+(old?"—":fm(run))+'</div>'+
+   '<div style="font-size:12px;color:#7A705E">صندوق '+E(CFG.whn||"")+' · '+dd.toLocaleDateString("ar-IQ",{weekday:"long",day:"numeric",month:"numeric"})+(tag?' <span style="background:#FFF0C9;color:#8A5A00;border-radius:99px;padding:1px 8px">'+tag+'</span>':'')+'</div></div>'+
+   ar("‹","LDD=ldAdd(LDD||ldYmd(),1);render()","اليوم اللي بعده")+'</div>'+
+  (neg?'<div style="font-size:12px;color:#C0392B;text-align:center;margin-top:2px">بالسالب = الشركة عليها إلك</div>':'')+
+  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">'+
+   '<div style="background:#E5F4EA;border-radius:14px;padding:10px;text-align:center"><div style="font-size:12px;color:#1E7A45">دخل '+(y==td?"اليوم":"هذا اليوم")+'</div><div dir="ltr" style="font-size:19px;font-weight:800;color:#1E7A45">+ '+fm(ti)+'</div></div>'+
+   '<div style="background:#FBE7E5;border-radius:14px;padding:10px;text-align:center"><div style="font-size:12px;color:#B03A2E">طلع '+(y==td?"اليوم":"هذا اليوم")+'</div><div dir="ltr" style="font-size:19px;font-weight:800;color:#B03A2E">− '+fm(to)+'</div></div></div>'+
+  (y!=td?'<button onclick="LDD=null;render()" style="width:100%;height:42px;border-radius:12px;border:1px solid #C9A24B;background:#FFF8E8;font:inherit;font-size:14px;color:#8A5A00;font-weight:700;margin-top:10px">ارجع لليوم</button>':'')+'</div>'+
+  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px"><button class="hm-a" onclick="CMODE=\'rc\';go(\'cash\')">'+ILL.cashin+'قبض</button><button class="hm-a" onclick="CMODE=\'exp\';go(\'cash\')">'+ILL.exp+'مصروف</button></div>'+
+  '<div style="background:#fff;border:1px solid #EBE3D2;border-radius:20px;padding:6px 14px 4px">'+
+   '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0"><b style="font-size:16px">حركات '+(tag||"اليوم")+'</b><span style="font-size:12px;color:#7A705E">'+day.length+' حركة</span></div>'+
+   (rows||'<div style="padding:18px 0;text-align:center;color:#7A705E;font-size:14px;border-top:1px solid #EFE8D8">ماكو حركة بهذا اليوم</div>')+
+   '<div style="display:flex;justify-content:space-between;padding:10px 2px;border-top:1px dashed #E1D5BA;font-size:13px;color:#7A705E"><span>رصيد أول اليوم</span><b dir="ltr">'+(old?"—":fm(open))+'</b></div></div>'+
+  (old?'<div style="font-size:12px;color:var(--mu);margin-top:8px">الدفتر يبين آخر 90 يوم.</div>':'')};
 
 /* تنزيل التطبيق على الشاشة */
 var SA0=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true,AIN=/[?&]a=1/.test(location.search);if(AIN)try{localStorage.setItem("stf_inst","1")}catch(e){}
