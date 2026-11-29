@@ -193,7 +193,7 @@ function vTrIn(){var L=TL().filter(function(t){return tIn(t)}).sort(function(a,b
  return h}
 function vTrOut(){var L=TL().filter(function(t){return tOut(t)}).sort(function(a,b){return b.at-a.at}).slice(0,30);if(!L.length)return '<div class="empty">ما طلبت أي نقل بعد</div>';
  return trucks()+L.map(function(t){var rc=t.status=="sent"&&myW(t.to,t.ton);return '<div class="card">'+tHead(t)+tItems(t)+(t.truck?'<div>🚚 النقلية: <b>'+E(t.truck)+'</b></div>':"")+(t.sentBy?'<small style="color:var(--mu)">أرسلها '+E(t.sentBy)+' · '+new Date(t.sentAt).toLocaleString("ar-IQ",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})+'</small><br>':"")+(t.recvBy?'<small style="color:var(--ok)">استلمها '+E(t.recvBy)+' · '+new Date(t.recvAt).toLocaleString("ar-IQ",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})+'</small>':"")+
-  (rc?'<button class="btn ok" style="width:100%;margin-top:8px" onclick="tRecv(\''+t.id+'\')">✅ وصلت واستلمتها</button>':"")+(t.status=="new"&&t.by==CFG.name?'<button class="btn g" style="width:100%;margin-top:8px;color:#c0392b;border-color:#c0392b" onclick="if(this.dataset.k){tCancel(\''+t.id+'\')}else{this.dataset.k=1;this.textContent=\'اضغط مرة ثانية للإلغاء\'}">✕ إلغاء الطلب</button>':"")+'</div>'}).join("")}
+  (rc&&TRC!=t.id?'<div style="margin-top:8px;font-size:13px;color:var(--mu)">وصلت البضاعة؟ اختار:</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"><button class="btn ok" onclick="tRecvAll(\''+t.id+'\')">✅ استلمت الكل</button><button class="btn g" onclick="tRecv(\''+t.id+'\')">✏️ استلمت جزء</button></div><button class="btn g" style="width:100%;margin-top:8px;color:#c0392b!important;border-color:#e7a3a3!important" onclick="tRecvNone(\''+t.id+'\')">✕ ما استلمت شي</button>':"")+(t.status=="new"&&t.by==CFG.name?'<button class="btn g" style="width:100%;margin-top:8px;color:#c0392b;border-color:#c0392b" onclick="if(this.dataset.k){tCancel(\''+t.id+'\')}else{this.dataset.k=1;this.textContent=\'اضغط مرة ثانية للإلغاء\'}">✕ إلغاء الطلب</button>':"")+'</div>'}).join("")}
 /* طلب نقل بضاعة (تعبئة مستودعي) */
 function vTrNew(){var my=allW()?"":CFG.wh;return '<div class="card"><b>📦 طلب نقل بضاعة لمستودعي</b>'+(allW()?'<label style="font-size:13px">إلى مستودع</label><select id="tqto">'+whOpts("")+'</select>':'<div style="margin:6px 0">إلى: <b>'+E(CFG.whn||"")+'</b></div>')+'<label style="font-size:13px">من مستودع</label><select id="tqfrom">'+whOpts(my)+'</select><textarea id="tqn" rows="2" placeholder="ملاحظة (اختياري)"></textarea></div>'+
  '<input id="tqs" placeholder="🔍 ابحث عن منتج" value="'+E(TQS)+'" oninput="TQS=this.value;tqGrid()"><div class="grid" id="tqg"></div><div class="foot"><span id="tqsum" style="flex:1;align-self:center;font-weight:700"></span><button class="btn" onclick="tqSend()">📤 إرسال طلب النقل</button></div>'}
@@ -581,7 +581,7 @@ function tRecvGo(id){var t=(T[id]||{}).data;if(!t)return;var rc={},bad=0;t.rows.
  TRC="";var n=Object.keys(rc).length;return tPut(id,function(f){if(f.status!="sent")return;f.status="recv";f.recvBy=CFG.name;f.recvAt=Date.now();if(n)f.rc=rc},n?"✅ تم الاستلام — انسجل فرق بـ"+n+" صنف عند المدير":"✅ تم الاستلام")}
 
 /* ===== رقم نسخة تطبيق المجهزين + يتحدث وحده إذا اكو نسخة أحدث ===== */
-var STF_VER="v102";
+var STF_VER="v103";
 function stfVN(v){return parseInt(String(v||"").replace(/\D/g,""))||0}
 var _render41=render;render=function(){var r=_render41.apply(this,arguments);try{var w=$("who");if(w&&w.textContent.indexOf(STF_VER)<0)w.insertAdjacentHTML("beforeend",' <small style="opacity:.7;font-size:11px">· '+STF_VER+'</small>')}catch(e){}return r};
 async function stfUpdChk(){try{var r=await fetch("./index.html?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;var t=await r.text(),v=(t.match(/STF_VER="([^"]+)"/)||[])[1];if(!v||stfVN(v)<=stfVN(STF_VER))return;
@@ -739,12 +739,12 @@ function tlNotesUI(){var ymd=TLN.d||tlYmd(),L=tlDayLbl(ymd),P=tlPg(),txt=P[ymd]|
   '<div style="margin-top:12px;background:#fff;border:1px solid #EBE3D2;border-radius:16px;padding:12px">'+
   '<b style="font-size:15px">🔔 تذكيرات '+(L.tag||L.w)+'</b>'+
   (R.length?R.map(function(n){var late=!n.done&&n.due<=now;return '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #F1EADB;margin-top:6px"><button onclick="tlDone(\''+n.id+'\')" aria-label="تم" style="flex:none;width:36px;height:36px;border-radius:50%;border:2.5px solid '+(n.done?"#1E9E55":"#CDBB92")+';background:'+(n.done?"#1E9E55":"#fff")+';color:#fff">'+(n.done?"✓":"")+'</button><div style="flex:1"><div style="font-size:15px;'+(n.done?"text-decoration:line-through;opacity:.6":"")+'">'+tlE(n.t)+'</div><div style="font-size:12px;color:'+(late?"#C0392B":"#8A5A00")+'">'+new Date(n.due).toLocaleTimeString("ar-IQ",{hour:"2-digit",minute:"2-digit"})+(late?" — فات وقته":"")+'</div></div><button onclick="tlDel(\''+n.id+'\')" aria-label="حذف" style="width:36px;height:36px;border-radius:10px;border:1px solid #E1D5BA;background:#fff">🗑</button></div>'}).join(""):'<div style="font-size:13px;color:#7A7262;margin:6px 0">ماكو تذكير بهذا اليوم</div>')+
-  '<div style="display:flex;gap:6px;margin-top:8px"><input id="tlrt" placeholder="ذكرني بـ…" style="flex:1;min-width:0;height:44px;border:1px solid #E1D5BA;border-radius:12px;padding:0 10px;font:inherit;font-size:15px;margin:0;background:#fff;color:#1C1810"><input id="tlrh" type="time" value="'+(ymd==td?new Date(now+3600e3).toTimeString().slice(0,5):"09:00")+'" style="width:110px;height:44px;border:1px solid #E1D5BA;border-radius:12px;padding:0 6px;font:inherit;margin:0;background:#fff;color:#1C1810"><button onclick="tlRem()" style="height:44px;padding:0 14px;border-radius:12px;border:0;background:#C9A24B;font:inherit;font-weight:800">➕</button></div></div>'+
+  '<div style="display:flex;gap:6px;margin-top:8px"><input id="tlrt" placeholder="ذكرني بـ…" value="'+tlE(TLN.rt||"")+'" oninput="TLN.rt=this.value" style="flex:1;min-width:0;height:44px;border:1px solid #E1D5BA;border-radius:12px;padding:0 10px;font:inherit;font-size:15px;margin:0;background:#fff;color:#1C1810"><input id="tlrh" type="time" value="'+(TLN.rh||(ymd==td?new Date(now+3600e3).toTimeString().slice(0,5):"09:00"))+'" oninput="TLN.rh=this.value" onchange="TLN.rh=this.value" style="width:110px;height:44px;border:1px solid #E1D5BA;border-radius:12px;padding:0 6px;font:inherit;margin:0;background:#fff;color:#1C1810"><button onclick="tlRem()" style="height:44px;padding:0 14px;border-radius:12px;border:0;background:#C9A24B;font:inherit;font-weight:800">➕</button></div></div>'+
   '<div style="font-size:12px;color:#7A7262;margin-top:8px;line-height:1.7">تنحفظ وحدها وانت تكتب · كل يوم إله صفحة · المفكرة على هذا الجهاز بس. الجرس يرن إذا البرنامج مفتوح أو بالخلفية.</div>';
  var o=tlOv("tlnotes",h);o.onclick=function(e){if(e.target===o){tlFlip(0);o.remove()}};TLN.anim="";
  var pp=document.getElementById("tlpaper");if(pp){var sx=null,sy=0;pp.addEventListener("touchstart",function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});pp.addEventListener("touchend",function(e){if(sx==null)return;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))tlFlip(dx>0?-1:1)},{passive:true})}}
 function tlRem(){var t=((document.getElementById("tlrt")||{}).value||"").trim(),hm=(document.getElementById("tlrh")||{}).value||"09:00";if(!t){tlToast("اكتب شنو أذكّرك");return}var p=TLN.d.split("-"),q=hm.split(":"),due=new Date(+p[0],+p[1]-1,+p[2],+q[0],+q[1]).getTime();
- var ta=document.getElementById("tlpage");if(ta)tlPgSave(TLN.d,ta.value);var L=tlL();L.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:t,at:Date.now(),due:due,done:0,rung:due<=Date.now()?1:0});tlS(L);tlUnlock();
+ var ta=document.getElementById("tlpage");if(ta)tlPgSave(TLN.d,ta.value);TLN.rt="";TLN.rh="";var L=tlL();L.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:t,at:Date.now(),due:due,done:0,rung:due<=Date.now()?1:0});tlS(L);tlUnlock();
  if(window.Notification&&Notification.permission=="default"){try{Notification.requestPermission()}catch(e){}}tlToast(due>Date.now()?"🔔 راح أذكّرك "+tlDT(due):"انحفظ (وقته فات)");tlNotesUI()}
 function tlDone(id){var L=tlL();L.forEach(function(n){if(n.id==id){n.done=n.done?0:1;if(n.done)n.rung=1}});tlS(L);tlNotesUI()}
 function tlDel(id){tlS(tlL().filter(function(n){return n.id!=id}));tlNotesUI()}
@@ -804,7 +804,7 @@ function vHome(){var hr=new Date().getHours(),gr=hr<12?"صباح الخير":"م
   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">'+
   (sh?a(ILL.cus,"زبائني","go(\'scus\')")+a(ILL.box(32),"التجهيز","go(\'jobs\')"):"")+
   (bx?a(ILL.cashin,"قبض","CMODE=\'rc\';go(\'cash\')")+a(ILL.exp,"مصروف","CMODE=\'exp\';go(\'cash\')"):"")+
-  a('<span style="width:32px;height:32px;display:inline-flex">'+ILL.truck(32)+'</span>',"طلب نقل","go(\'tr\');TV=\'new\';TQ={};render()")+a(ILL.req,"طلب تجهيز","go(\'req\')")+
+  a('<span style="width:32px;height:32px;display:inline-flex">'+ILL.truck(32)+'</span>',"طلب نقل","go(\'tr\');TV=\'new\';TQ={};render()")+(sh?"":a(ILL.req,"طلب تجهيز","go(\'req\')"))+
   a(ILL.calc,"الحاسبة","tlCalc()")+a(ILL.note,"المفكرة","tlNotes()")+'</div></div>'}
 function vMore(){var b=function(ic,lb,sub,on){return '<button class="hm-a" style="width:100%;justify-content:flex-start;padding:0 16px;margin-bottom:10px;height:68px" onclick="'+on+'">'+ic+'<div style="text-align:right"><div>'+lb+'</div>'+(sub?'<div style="font-size:12px;color:var(--mu);font-weight:400">'+sub+'</div>':'')+'</div></button>'};
  return '<div style="font-size:21px;font-weight:800;margin:8px 2px 12px">المزيد</div>'+b(ILL.calc,"الحاسبة","حساب سريع وانسخ النتيجة","tlCalc()")+b(ILL.note,"المفكرة والتذكيرات","ملاحظاتك ويا جرس تنبيه","tlNotes()")+b(ILL.req,"طلب تجهيز","اطلب مواد من مستودع","go(\'req\')")+
@@ -862,6 +862,53 @@ async function kqRun(){var L=kqL();if(!L.length||!CFG.t)return;var keep=[];for(v
 var _siDel58=siDel;siDel=async function(){var t=SI&&SL[SI.id]&&SL[SI.id].data;var r=await _siDel58.apply(this,arguments);var t2=t&&SL[t.id]&&SL[t.id].data;
  if(t2&&t2.status=="del"){var ok=await kqOne(t2);if(!ok){var L=kqL();L.push({id:t2.id,at:t2.at,no:t2.no||null,qa:Date.now()});kqS(L)}}return r};
 var _sync58=sync;sync=async function(){var r=await _sync58.apply(this,arguments);try{await kqRun()}catch(e){}return r};
+
+/* ===== v103: الاستلام: الكل / جزء / ولا شي ===== */
+function tRecvChk(id){var t=T[id]&&T[id].data;if(t&&t.invDel&&!t._w){t._w=1;msg("⚠ المدير حذف هاي الفاتورة — الأحسن ترجّعها. إذا وصلتك فعلاً اضغط مرة ثانية");render();return false}return !!t}
+function tRecvAll(id){if(!tRecvChk(id))return;if(!confirm("استلمت كل البضاعة مثل ما انرسلت؟"))return;TRC="";return tRecvGo(id)}
+function tRecvNone(id){if(!tRecvChk(id))return;if(!confirm("ما وصلك ولا شي من هذا النقل؟\nيتسجل «ما وصل» والمدير يقرر."))return;var t=T[id].data,rc={};t.rows.forEach(function(r){var x=t.st&&t.st[r.id];if(x&&x.s=="no")return;rc[r.id]=0});TRC="";
+ return tPut(id,function(f){if(f.status!="sent")return;f.status="recv";f.recvBy=CFG.name;f.recvAt=Date.now();f.rc=rc;f.none=1},"✕ انسجل: ما وصل شي — المدير يقرر")}
+/* ===== v103: طلب التجهيز: تعديل وحذف قبل ما يشتغل عليه المدير ===== */
+var RQB=0;
+var _rqSend103=rqSend;rqSend=async function(){if(RQB)return;RQB=1;try{if(RQ.eid){var id=RQ.eid,k=Object.keys(RQ.q||{});if(!k.length){msg("اختار منتجات أول");return}var ok=0;
+  try{var r=await upd("requests/"+id+".json",function(f){if(f.status!="new")return;f.cust=(RQ.cust||"").trim();f.nt=(RQ.nt||"").trim();f.rows=k.map(function(i){var p=P(i);return {id:i,n:p?p.n:i,c:RQ.q[i],u:p?p.unit||"":""}});f.ed=Date.now();ok=1});R[id]={sha:r.sha,data:r.data};localStorage.setItem("stf_r",JSON.stringify(R))}catch(e){msg("ما انحفظ، تأكد من الإنترنت");return}
+  if(ok){RQ={};RQS="";msg("✅ انحفظ تعديل الطلب")}else msg("المدير بدأ عليه — ما ينعدل");render();return}
+ return await _rqSend103.apply(this,arguments)}finally{RQB=0}};
+function rqEdit(id){var d=R[id]&&R[id].data;if(!d||d.status!="new")return;RQ={cust:d.cust||"",nt:d.nt||"",q:{},eid:id};d.rows.forEach(function(r){RQ.q[r.id]=r.c});render();try{window.scrollTo(0,0)}catch(e){}}
+async function rqDel(id){var d=R[id]&&R[id].data;if(!d||d.status!="new")return;if(!confirm("تمسح طلب التجهيز («"+(d.cust||"")+"»)؟"))return;var ok=0;
+ try{var r=await upd("requests/"+id+".json",function(f){if(f.status!="new")return;f.status="cancel";f.cancelAt=Date.now();ok=1});R[id]={sha:r.sha,data:r.data};localStorage.setItem("stf_r",JSON.stringify(R))}catch(e){msg("ما انمسح، تأكد من الإنترنت");return}
+ if(RQ.eid==id)RQ={};msg(ok?"🗑 انمسح الطلب":"المدير بدأ عليه — ما ينمسح");render()}
+var _vReq103=vReq;vReq=function(){var h=_vReq103.apply(this,arguments);try{
+  if(RQ.eid)h='<div class="card" style="border:2px solid #C9A24B;background:#FFF8E8"><b>✏️ دا تعدّل طلب «'+E(RQ.cust||"")+'»</b> <button class="btn g" style="padding:6px 12px;margin-inline-start:8px" onclick="RQ={};render()">إلغاء التعديل</button></div>'+h.replace("📤 إرسال الطلب","💾 حفظ التعديل");
+  Object.keys(R).forEach(function(k){var d=R[k].data;if(!d||d.by!=CFG.name)return;var tag=d.status=="cancel"?"✕ ممسوح":null;
+   var key='<b>'+E(d.cust||"بدون اسم")+'</b> · '+d.rows.length+' صنف <span class="tag">';var i=h.indexOf(key);if(i<0)return;var j=h.indexOf('</div>',i);if(j<0)return;
+   var add=d.status=="new"?'<div style="display:flex;gap:8px;margin-top:8px"><button class="btn g" style="flex:1" onclick="rqEdit(\''+d.id+'\')">✏️ تعديل</button><button class="btn g" style="flex:1;color:#c0392b!important;border-color:#e7a3a3!important" onclick="rqDel(\''+d.id+'\')">🗑 مسح</button></div>':'';
+   if(tag)h=h.slice(0,i)+h.slice(i).replace("⏳ بانتظار المدير",tag);else h=h.slice(0,j)+add+h.slice(j)})}catch(e){}return h};
+/* ===== v103: محل أبو نور: الفاتورة ما تنرسل مرتين ===== */
+var _vMore103=vMore;vMore=function(){var h=_vMore103.apply(this,arguments);if(shopOK()){var i=h.indexOf('طلب تجهيز');if(i>0){var a=h.lastIndexOf('<button',i),b=h.indexOf('</button>',i);if(a>=0&&b>0)h=h.slice(0,a)+h.slice(b+9)}}return h};
+var SIB103=0;var _siSave103=siSave;siSave=async function(){if(SIB103){msg("⏳ دا ينحفظ…");return}SIB103=1;try{return await _siSave103.apply(this,arguments)}finally{SIB103=0}};
+/* تعديل فاتورة سجلها المدير: ما ينخلق طلب تجهيز مؤقت ثاني (المدير يحدّث طلبها الأصلي) */
+var _shTmpPut103=shTmpPut;shTmpPut=async function(o){try{var fr=await getF(shPath(o));if(fr&&fr.data&&fr.data.no){if(SL[o.id]&&SL[o.id].data)SL[o.id].data.no=fr.data.no;return}if(!(await getF("jobs/t-"+o.id+".json"))&&o.v>1&&fr&&fr.data&&fr.data.pv)return}catch(e){}return _shTmpPut103.apply(this,arguments)};
+
+/* ===== v103: الجرس = مركز التنبيهات (تجهيز، نقل، ردود المدير، تذكيرات) ويرن ===== */
+function stNot(){var o=[],L=TL();try{
+ var op=hmOpen();if(op)o.push({k:"job",n:op,t:"طلبات تجهيز بانتظارك",ic:ILL.box(30),on:"go('jobs')",c:"#8A5A00"});
+ var ti=L.filter(function(t){return tIn(t)&&t.status=="new"}).length;if(ti)o.push({k:"tin",n:ti,t:"نقل مطلوب منك تجهّزه",ic:ILL.truck(30),on:"go('tr');TV='in';render()",c:"#1E5FA8"});
+ var to=L.filter(function(t){return tOut(t)&&!tIn(t)&&t.status=="sent"}).length;if(to)o.push({k:"tout",n:to,t:"نقل بالطريق إلك — استلمه",ic:ILL.truck(30),on:"go('tr');TV='out';render()",c:"#1E7A45"});
+ var seen=+(localStorage.getItem("stf_rqseen")||0),rq=Object.keys(R).map(function(k){return R[k].data}).filter(function(d){return d&&d.by==CFG.name&&(d.status=="done"||d.status=="rejected")&&(d.done||0)>seen});if(rq.length)o.push({k:"req",n:rq.length,t:"المدير ردّ على طلباتك",sub:rq.slice(0,3).map(function(d){return (d.cust||"")+": "+(d.status=="done"?"صارت فاتورة "+(d.inv||""):"مرفوض")}).join(" · "),ic:ILL.req,on:"localStorage.setItem('stf_rqseen',Date.now());go('req')",c:"#8A5A00"});
+ var dn=tlDueN(),up=tlUpN();if(dn||up)o.push({k:"rem",n:dn||up,t:dn?"تذكير وقته صار":"تذكيرات جاية",ic:ILL.note,on:"tlNotes()",c:dn?"#C0392B":"#8A5A00"});
+ }catch(e){}return o}
+function stBellUI(){var L=stNot();tlOv("stbell",'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:19px">🔔 التنبيهات</b><button onclick="tlX(\'stbell\')" aria-label="سكّر" style="width:44px;height:44px;border-radius:12px;border:1px solid #E1D5BA;background:#fff;font-size:20px">✕</button></div>'+
+ (L.length?L.map(function(x){return '<button onclick="tlX(\'stbell\');'+x.on.replace(/"/g,"&quot;")+'" style="width:100%;display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #EBE3D2;border-radius:16px;padding:12px;margin-bottom:8px;font:inherit;text-align:right;color:#1C1810">'+x.ic+'<div style="flex:1"><div style="font-size:16px;font-weight:700">'+x.t+'</div>'+(x.sub?'<div style="font-size:12px;color:#6E6555">'+E(x.sub)+'</div>':'')+'</div><span style="min-width:30px;height:30px;border-radius:15px;background:'+x.c+';color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 8px">'+x.n+'</span></button>'}).join(""):'<div style="text-align:center;padding:24px;color:#6E6555">ماكو تنبيهات هسه 👌</div>')+
+ '<button onclick="tlX(\'stbell\');tlNotes()" style="width:100%;height:52px;border-radius:14px;border:1.5px solid #C9A24B;background:#FFF8E8;color:#8A5A00;font:inherit;font-size:16px;font-weight:700;margin-top:4px">📝 المفكرة والتذكيرات</button>')}
+var STNP=null;
+function stBellN(){var L=stNot(),n=0;L.forEach(function(x){n+=x.n});var b=$("tlbell");if(b){var c=b.querySelector("i");if(c){c.textContent=n||"";c.style.display=n?"":"none";c.style.background=L.some(function(x){return x.k=="rem"&&x.c=="#C0392B"})||L.some(function(x){return x.k=="job"||x.k=="tin"})?"#C0392B":"#C9A24B"}b.onclick=function(){stBellUI()}}
+ var key=L.filter(function(x){return x.k!="rem"}).map(function(x){return x.k+":"+x.n}).join(",");var cnt=0;L.forEach(function(x){if(x.k!="rem")cnt+=x.n});
+ if(STNP!==null&&cnt>STNP.c){try{tlBeep();if(navigator.vibrate)navigator.vibrate([300,150,300])}catch(e){}tlToast("🔔 وصلك تنبيه جديد — اضغط الجرس فوق");
+  try{if(window.Notification&&Notification.permission=="granted"&&document.hidden){var op={body:"وصلك شغل جديد",tag:"stf-new"};if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(function(r){r.showNotification("🔔 آفاق اليسر",op)});else new Notification("🔔 آفاق اليسر",op)}}catch(e){}}
+ STNP={c:cnt,k:key}}
+tlBell=function(){try{stBellN()}catch(e){}};
+document.addEventListener("pointerdown",function(){try{if(window.Notification&&Notification.permission=="default"&&!localStorage.getItem("stf_npq")){localStorage.setItem("stf_npq","1");Notification.requestPermission()}}catch(e){}},{once:true});
 
 /* تنزيل التطبيق على الشاشة */
 var SA0=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true,AIN=/[?&]a=1/.test(location.search);if(AIN)try{localStorage.setItem("stf_inst","1")}catch(e){}
