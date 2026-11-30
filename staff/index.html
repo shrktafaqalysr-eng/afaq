@@ -581,7 +581,7 @@ function tRecvGo(id){var t=(T[id]||{}).data;if(!t)return;var rc={},bad=0;t.rows.
  TRC="";var n=Object.keys(rc).length;return tPut(id,function(f){if(f.status!="sent")return;f.status="recv";f.recvBy=CFG.name;f.recvAt=Date.now();if(n)f.rc=rc},n?"✅ تم الاستلام — انسجل فرق بـ"+n+" صنف عند المدير":"✅ تم الاستلام")}
 
 /* ===== رقم نسخة تطبيق المجهزين + يتحدث وحده إذا اكو نسخة أحدث ===== */
-var STF_VER="v104";
+var STF_VER="v105";
 function stfVN(v){return parseInt(String(v||"").replace(/\D/g,""))||0}
 var _render41=render;render=function(){var r=_render41.apply(this,arguments);try{var w=$("who");if(w&&w.textContent.indexOf(STF_VER)<0)w.insertAdjacentHTML("beforeend",' <small style="opacity:.7;font-size:11px">· '+STF_VER+'</small>')}catch(e){}return r};
 async function stfUpdChk(){try{var r=await fetch("./index.html?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;var t=await r.text(),v=(t.match(/STF_VER="([^"]+)"/)||[])[1];if(!v||stfVN(v)<=stfVN(STF_VER))return;
@@ -942,6 +942,49 @@ vLed=function(){var y=LDD||ldYmd(),td=ldYmd(),cu=CUD[BXK()]||{},led=cu.led||{ob:
    (rows||'<div style="padding:18px 0;text-align:center;color:#7A705E;font-size:14px;border-top:1px solid #EFE8D8">ماكو حركة بهذا اليوم</div>')+
    '<div style="display:flex;justify-content:space-between;padding:10px 2px;border-top:1px dashed #E1D5BA;font-size:13px;color:#7A705E"><span>رصيد أول اليوم</span><b dir="ltr">'+(old?"—":fm(open))+'</b></div></div>'+
   (old?'<div style="font-size:12px;color:var(--mu);margin-top:8px">الدفتر يبين آخر 90 يوم.</div>':'')};
+
+/* ===== v104: نفس ناقص الفاتورة ما ينطلب مرتين ===== */
+function tjKeys(d){var K=[String(d.no)];if(d.sid)K.push("t-"+d.sid);if(d.tmp&&d.sid)K.push(String(d.no));return K}
+function tjPrev(d){var K=tjKeys(d),o={};Object.keys(T).forEach(function(k){var t=T[k]&&T[k].data;if(!t||t.kind!="inv"||K.indexOf(String(t.inv))<0)return;if(["new","sent","recv"].indexOf(t.status)<0)return;
+ (t.rows||[]).forEach(function(r){var x=t.st&&t.st[r.id];if(x&&x.s=="no")return;var q=+r.c||0;if(t.status=="recv"&&t.rc&&t.rc[r.id]!=null)q=+t.rc[r.id];var a=o[r.id]=o[r.id]||{q:0,L:[]};a.q+=q;a.L.push({q:q,fr:t.fromn||"",at:t.at,st:t.status})})});return o}
+function tjStN(s){return s=="new"?"بانتظار التجهيز":s=="sent"?"بالطريق":"وصل"}
+async function tjFresh(){try{var X=await list("transfers");for(var i=0;i<X.length;i++){var k=X[i].name.replace(".json","");if(!T[k]||T[k].sha!=X[i].sha){var g=await getF("transfers/"+X[i].name);if(g)T[k]={sha:g.sha,data:g.data}}}localStorage.setItem("stf_t",JSON.stringify(T))}catch(e){}}
+var _vTrJob62=vTrJob;vTrJob=function(no){var h=_vTrJob62.apply(this,arguments);try{var x=J[no];if(!x)return h;var d=x.data,P=tjPrev(d),ks=Object.keys(P);if(!ks.length)return h;
+ var lines=[];ks.forEach(function(id){var r=(d.rows||[]).filter(function(y){return y.id==id})[0];if(!r)return;P[id].L.forEach(function(l){lines.push('• '+E(r.n)+' × '+l.q+' من '+E(l.fr)+' <small style="color:var(--mu)">('+new Date(l.at).toLocaleTimeString("ar-IQ",{hour:"numeric",minute:"2-digit"})+' — '+tjStN(l.st)+')</small>')});
+  var rem=Math.max(0,(+r.c||0)-P[id].q),a='id="tjq_'+E(id)+'" value="'+r.c+'"';if(h.indexOf(a)>=0)h=h.replace(a,'id="tjq_'+E(id)+'" value="'+rem+'"');});
+ var warn='<div class="card" style="border:2px solid #E67E22;background:#FFF4E5"><b>⚠ هاي الفاتورة انطلب إلها نقل قبل:</b><div style="font-size:14px;line-height:1.8;margin-top:4px">'+lines.join("<br>")+'</div><div style="font-size:13px;color:#8A5A00;margin-top:4px">الكميات تحت صارت بس الباقي. لا تطلب مرة ثانية إلا إذا فعلاً تحتاج زيادة.</div></div>';
+ var i=h.indexOf('<div class="card"><b>أشّر الناقص');return i>=0?h.slice(0,i)+warn+h.slice(i):warn+h}catch(e){return h}};
+var TJB=0;var _tjSend62=tjSend;tjSend=async function(no){if(TJB)return;TJB=1;try{var x=J[no];if(!x)return;var d=x.data,ch={};
+  Array.prototype.forEach.call(document.querySelectorAll(".tjc:checked"),function(c){ch[c.value]=parseInt(($("tjq_"+c.value)||{}).value)||0});
+  await tjFresh();var P=tjPrev(d),dup=[];Object.keys(ch).forEach(function(id){var r=(d.rows||[]).filter(function(y){return y.id==id})[0];if(r&&P[id]&&ch[id]>0&&P[id].q+ch[id]>(+r.c||0)+1e-9)dup.push(r.n+": انطلب قبل "+P[id].q+" من "+r.c)});
+  if(dup.length&&!confirm("⚠ هذا الناقص انطلب قبل:\n"+dup.join("\n")+"\n\nإذا تطلبه مرة ثانية راح ينجهز وينرسل مرتين.\nمتأكد تريد تطلب زيادة؟"))return;
+  return await _tjSend62.apply(this,arguments)}finally{TJB=0}};
+
+/* ===== v105: فاتورة المحل ما تطلع مرتين بالتجهيز + النقل يغني عن التجهيز ===== */
+async function delF(p,sha){var r=await api("DELETE",p,{message:"شيل طلب مؤقت مكرر",sha:sha});if(!r.ok&&r.status!=404)throw r.status}
+function jKeys(d){var K=[String(d.no)];if(d.sid)K.push("t-"+d.sid);return K}
+function tmpTwin(k){if(k.indexOf("t-")!=0)return null;var sid=k.slice(2);for(var q in J){var d=J[q]&&J[q].data;if(q!=k&&d&&!d.tmp&&d.sid==sid)return q}try{var sl=SL&&SL[sid]&&SL[sid].data;if(sl&&sl.no&&J[String(sl.no)])return String(sl.no)}catch(e){}return null}
+var TWB=0;async function tmpSweep(){if(TWB)return;TWB=1;try{for(var k in J){var real=tmpTwin(k);if(!real)continue;var tp=J[k].data;
+  try{var add={};Object.keys(tp.st||{}).forEach(function(id){if(tp.st[id]&&tp.st[id].ok)add[id]=tp.st[id]});
+   if(Object.keys(add).length){var rd=J[real].data;var need=Object.keys(add).some(function(id){return !(rd.st&&rd.st[id]&&rd.st[id].ok)});
+    if(need){var r=await upd("jobs/"+real+".json",function(f){f.st=f.st||{};(f.rows||[]).forEach(function(x){var o=(tp.rows||[]).filter(function(y){return y.id==x.id})[0];if(add[x.id]&&!(f.st[x.id]&&f.st[x.id].ok)&&o&&o.c==x.c)f.st[x.id]=add[x.id]});f.upd=Date.now()});J[real]={sha:r.sha,data:r.data}}}
+   var g=await getF("jobs/"+k+".json");if(g)await delF("jobs/"+k+".json",g.sha);delete J[k]}catch(e){}}
+  localStorage.setItem("stf_j",JSON.stringify(J))}finally{TWB=0}}
+var _vJobs105=vJobs;vJobs=function(){var H={};Object.keys(J).forEach(function(k){if(tmpTwin(k)){H[k]=J[k];delete J[k]}});try{return _vJobs105.apply(this,arguments)}finally{Object.keys(H).forEach(function(k){J[k]=H[k]})}};
+var _hmOpen105=hmOpen;hmOpen=function(){var H={};Object.keys(J).forEach(function(k){if(tmpTwin(k)){H[k]=J[k];delete J[k]}});try{return _hmOpen105.apply(this,arguments)}finally{Object.keys(H).forEach(function(k){J[k]=H[k]})}};
+var _trRowTag105=trRowTag;trRowTag=function(no,id){var h=_trRowTag105.apply(this,arguments);try{var x=J[no],K=x?jKeys(x.data):[String(no)];var L=TL().filter(function(t){return t.kind=="inv"&&K.indexOf(String(t.inv))>=0&&["cancel","del","rej","nost"].indexOf(t.status)<0&&t.rows.some(function(r){return r.id==id})});
+ L.forEach(function(t){if(String(t.inv)==String(no))return;var r=t.rows.filter(function(x){return x.id==id})[0],s=TS[t.status]||TS.new;h='<span class="wt" style="background:rgba(184,137,43,.15)">🚚 '+E(r.c)+' من '+E(t.fromn)+' · <b style="color:'+s[1]+'">'+s[0]+'</b>'+(t.truck?' · '+E(t.truck):"")+'</span><br>'+h});
+ var d=x&&x.data,ok=d&&d.st&&d.st[id]&&d.st[id].ok;if(!ok&&L.some(function(t){return t.status!="recv"}))h+='<small style="display:block;color:#B8892B">لا تجهزه من عندك — جاي بالنقل، ويتأشر وحده من يوصل</small>'}catch(e){}return h};
+/* النقل اللي وصل للفاتورة يأشر فقرتها جاهزة وحده */
+var TKB=0;async function trAutoTick(){if(TKB)return;TKB=1;try{var Tl=TL().filter(function(t){return t.kind=="inv"&&t.status=="recv"});if(!Tl.length)return;
+ for(var k in J){var d=J[k].data;if(!d||d.closed||d.del||d.tmp&&tmpTwin(k))continue;var K=jKeys(d),add={};
+  Tl.forEach(function(t){if(K.indexOf(String(t.inv))<0)return;(t.rows||[]).forEach(function(tr){var r=(d.rows||[]).filter(function(x){return x.id==tr.id})[0];if(!r||!mine(d,r)||(d.st&&d.st[r.id]&&d.st[r.id].ok))return;
+   var got=0;Tl.forEach(function(t2){if(K.indexOf(String(t2.inv))<0)return;(t2.rows||[]).forEach(function(r2){if(r2.id!=r.id)return;var st2=t2.st&&t2.st[r2.id];if(st2&&st2.s=="no")return;got+=(t2.rc&&t2.rc[r2.id]!=null)?+t2.rc[r2.id]:+r2.c})});
+   if(got+1e-9>=+r.c)add[r.id]={ok:1,by:"🚚 وصل من "+(t.fromn||"مستودع ثاني"),at:Date.now(),tr:t.id}})});
+  if(!Object.keys(add).length)continue;try{var u=await upd("jobs/"+k+".json",function(f){f.st=f.st||{};Object.keys(add).forEach(function(id){if(!(f.st[id]&&f.st[id].ok))f.st[id]=add[id]});f.upd=Date.now()});J[k]={sha:u.sha,data:u.data}}catch(e){}}
+ localStorage.setItem("stf_j",JSON.stringify(J))}finally{TKB=0}}
+var _sync105=sync;sync=async function(){var r=await _sync105.apply(this,arguments);try{await tmpSweep();await trAutoTick();render()}catch(e){}return r};
+var _shTmpPut105=shTmpPut;shTmpPut=async function(o){var r=await _shTmpPut105.apply(this,arguments);try{var fr=await getF(shPath(o));if(fr&&fr.data&&fr.data.no){if(SL[o.id]&&SL[o.id].data)SL[o.id].data.no=fr.data.no;var g=await getF("jobs/t-"+o.id+".json");if(g){var real=String(fr.data.no),ex=await getF("jobs/"+real+".json");if(ex){J[real]={sha:ex.sha,data:ex.data};await delF("jobs/t-"+o.id+".json",g.sha);delete J["t-"+o.id];localStorage.setItem("stf_j",JSON.stringify(J))}}}}catch(e){}return r};
 
 /* تنزيل التطبيق على الشاشة */
 var SA0=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true,AIN=/[?&]a=1/.test(location.search);if(AIN)try{localStorage.setItem("stf_inst","1")}catch(e){}
