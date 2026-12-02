@@ -581,7 +581,7 @@ function tRecvGo(id){var t=(T[id]||{}).data;if(!t)return;var rc={},bad=0;t.rows.
  TRC="";var n=Object.keys(rc).length;return tPut(id,function(f){if(f.status!="sent")return;f.status="recv";f.recvBy=CFG.name;f.recvAt=Date.now();if(n)f.rc=rc},n?"✅ تم الاستلام — انسجل فرق بـ"+n+" صنف عند المدير":"✅ تم الاستلام")}
 
 /* ===== رقم نسخة تطبيق المجهزين + يتحدث وحده إذا اكو نسخة أحدث ===== */
-var STF_VER="v110";
+var STF_VER="v111";
 function stfVN(v){return parseInt(String(v||"").replace(/\D/g,""))||0}
 var _render41=render;render=function(){var r=_render41.apply(this,arguments);try{var w=$("who");if(w&&w.textContent.indexOf(STF_VER)<0)w.insertAdjacentHTML("beforeend",' <small style="opacity:.7;font-size:11px">· '+STF_VER+'</small>')}catch(e){}return r};
 async function stfUpdChk(){try{var r=await fetch("./index.html?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;var t=await r.text(),v=(t.match(/STF_VER="([^"]+)"/)||[])[1];if(!v||stfVN(v)<=stfVN(STF_VER))return;
@@ -1025,6 +1025,32 @@ async function shCut(no,id){var I=shCutInfo(no,id);if(!I){msg("ما يحتاج �
 var _trRowTag106c=trRowTag;trRowTag=function(no,id){var h=_trRowTag106c.apply(this,arguments);try{var I=shCutInfo(no,id);if(I)h+='<button onclick="shCut(\''+E(no)+'\',\''+E(id)+'\')" style="display:block;margin:6px 0;padding:10px 12px;border-radius:12px;border:2px solid #C0392B;background:#FBE7E5;color:#8E1E14;font:inherit;font-weight:800;font-size:15px">✂ قصّ الفاتورة لـ'+E(QF(I.av,I.r.u,I.r.ctn,I.r.u2))+'</button>'}catch(e){}return h};
 function shCutN(){if(!shopOK())return 0;var n=0;Object.keys(J).forEach(function(k){var d=J[k].data;if(!d||d.closed||d.del)return;(d.rows||[]).forEach(function(r){if(shCutInfo(k,r.id))n++})});return n}
 var _stNot106=stNot;stNot=function(){var o=_stNot106.apply(this,arguments);try{var n=shCutN();if(n)o.unshift({k:"cut",n:n,t:"نقص بفواتيرك — تكدر تقصها",ic:ILL.box(30),on:"go('jobs')",c:"#C0392B"})}catch(e){}return o};
+
+/* ===== v110: محل أبو نور يستورد طلب زبون من واتساب (رسالة تطبيق الزبائن بيها رمز AFQ) ===== */
+function wiNm(t){return String(t||"").replace(/\(.*?\)/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ").trim()}
+function wiParse(t){t=String(t||"");var m=t.match(/AFQ:([^\s]+)/);if(!m)return null;var rows=[],miss=0;
+ m[1].split(",").forEach(function(x){var a=x.split("-"),id=a[0],p=PRM[id];if(!id)return;if(!p){miss++;return}var c=parseFloat(a[1])||0,q=parseInt(a[2])||0;if(!(c>0))return;
+  var w=CFG.wh;if(!p.k&&shStk(p,w)<c){var o=Object.keys(p.s||{}).filter(function(z){return z!="k"&&p.s[z]>=c})[0];if(o)w=o}
+  var k=p.ctn||0,r;if(q>0&&k>0&&Math.abs(q*k-c)<1e-9)r={id:id,c:String(q),pr:String(Math.round((p.p2||p.p1||0)*k)),w:w,un:"c"};else r={id:id,c:String(c),pr:String(p.p1||0),w:w,un:"u"};
+  var ex=rows.filter(function(z){return z.id==id})[0];if(ex){if(ex.un==r.un)ex.c=String((parseFloat(ex.c)||0)+(parseFloat(r.c)||0))}else rows.push(r)});
+ var nm=((t.match(/الزبون:[ \t]*([^\n]*)/)||[])[1]||"").trim(),nt=t.match(/ملاحظات:[ \t]*([\s\S]*?)\nطريقة الدفع/),pay=(t.match(/طريقة الدفع:[ \t]*([^\n]*)/)||[])[1]||"";
+ var cn=nm;if(nm&&!shCus(nm)){var N=wiNm(nm),hit=(SC.cus||[]).filter(function(c){return wiNm(c.n)==N});if(hit.length==1)cn=hit[0].n}
+ return {rows:rows,miss:miss,nm:nm,cn:cn,nt:nt?nt[1].trim():"",paid:/تم التحويل/.test(pay)}}
+function wiOpen(){var o=document.createElement("div");o.id="wiov";o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:120;display:flex;align-items:center;justify-content:center;padding:14px";
+ o.innerHTML='<div style="background:var(--card,#fff);border-radius:16px;padding:16px;max-width:460px;width:100%"><div style="font-weight:800;font-size:18px;margin-bottom:6px">📥 طلب زبون من واتساب</div><div style="font-size:13px;color:var(--mu);margin-bottom:8px">بالواتساب: اضغط مطوّل على رسالة الطلب ← نسخ، وبعدين الصقها هنا.</div>'+
+  '<textarea id="wit" rows="7" style="width:100%;padding:10px;border:1px solid var(--ln);border-radius:10px;font:inherit;font-size:15px;box-sizing:border-box" placeholder="الصق رسالة الطلب هنا"></textarea>'+
+  (navigator.clipboard&&navigator.clipboard.readText?'<button class="btn g" style="width:100%;margin:8px 0 0" onclick="wiPaste()">📋 لصق من الحافظة</button>':'')+
+  '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="flex:2;font-size:17px" onclick="wiGo()">✅ سوّي الفاتورة</button><button class="btn g" style="flex:1" onclick="wiClose()">إلغاء</button></div></div>';
+ o.addEventListener("click",function(e){if(e.target===o)wiClose()});document.body.appendChild(o);setTimeout(function(){var t=$("wit");if(t)t.focus()},50)}
+function wiClose(){var o=$("wiov");if(o)o.remove()}
+function wiPaste(){navigator.clipboard.readText().then(function(t){var x=$("wit");if(x)x.value=t;if(!/AFQ:/.test(t))msg("الحافظة ما بيها رسالة طلب")}).catch(function(){msg("الصق بيدك: اضغط مطوّل بالمربع ← لصق")})}
+function wiGo(){var t=($("wit")||{}).value||"",P=wiParse(t);if(!P){msg("ما لكيت رمز الطلب (AFQ) بالرسالة — انسخ الرسالة كاملة");return}if(!P.rows.length){msg(P.miss?"المواد اللي بالطلب مو موجودة عندك ("+P.miss+")":"الطلب فارغ");return}
+ var go=function(){SI={id:"",it:"sale",cn:P.cn,ph:"",rows:P.rows,disc:"",paid:"",nt:P.nt,wa:1};SQ="";V="sinv";wiClose();render();scrollTo(0,0);
+  var w=[];if(P.miss)w.push(P.miss+" مادة مو موجودة عندك");if(P.nm&&P.cn!=P.nm)w.push("الزبون «"+P.nm+"» اعتبرته «"+P.cn+"»");else if(P.nm&&!shCus(P.cn))w.push("زبون جديد: "+P.nm);if(P.paid)w.push("الزبون كاتب إنه حوّل ماستر — تأكد قبل لا تكتب الواصل");
+  msg("📥 انضافت "+P.rows.length+" مادة — راجع الأسعار والكميات واحفظ"+(w.length?"\n⚠ "+w.join(" · "):""))};
+ if(V=="sinv"&&SI&&!SI.id&&SI.rows&&SI.rows.length){if(!confirm("الفاتورة اللي مفتوحة بيها مواد — تنمسح وتنكتب مواد الطلب؟"))return}go()}
+var _vSale110=vSale;vSale=function(){var h=_vSale110.apply(this,arguments);try{var a='<button class="btn g" style="width:100%;margin-top:8px" onclick="V=\'scus\'';if(h.indexOf(a)>=0)h=h.replace(a,'<button class="btn g" style="width:100%;margin-top:8px;border:2px solid #25D366" onclick="wiOpen()">📥 طلب زبون من واتساب</button>'+a)}catch(e){}return h};
+var _vSInv110=vSInv;vSInv=function(){var h=_vSInv110.apply(this,arguments);try{if(SI&&!SI.id&&!SI.ro&&SI.it!="sret"){var a='<div class="card" style="padding:10px"><div style="font-size:13px;color:var(--mu)">لمن الفاتورة؟';if(h.indexOf(a)>=0)h=h.replace(a,(SI.wa?'<div class="card" style="padding:8px 12px;background:#e8f8ee;color:#1e8449;font-size:14px">📥 هاي الفاتورة من طلب واتساب — راجعها واحفظ</div>':'<button class="btn g" style="width:100%;margin:8px 0;border:2px solid #25D366" onclick="wiOpen()">📥 لصق طلب زبون من واتساب</button>')+a)}}catch(e){}return h};
 
 /* تنزيل التطبيق على الشاشة */
 var SA0=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true,AIN=/[?&]a=1/.test(location.search);if(AIN)try{localStorage.setItem("stf_inst","1")}catch(e){}
