@@ -441,7 +441,7 @@ document.getElementById("nt").placeholder="ملاحظات للشركة (اختي
  window.grpRun=function(){try{var cards={};document.querySelectorAll("#grid .card").forEach(function(cd){var b=cd.querySelector('button[onclick^="ch("]');if(!b)return;var id=(b.getAttribute("onclick").match(/ch\('([^']+)'/)||[])[1];if(id&&!cards[id])cards[id]=cd});
   var A=all(),G={},P={};A.forEach(function(p){P[p.id]=p;if(p.g&&cards[p.id])(G[p.g]=G[p.g]||[]).push(p)});
   Object.keys(G).forEach(function(g){var L=G[g];if(L.length<2&&!A.some(function(x){return x.g==g&&x.id!=L[0].id}))return;
-   var av=function(id){try{return window.grpAv?grpAv(id):null}catch(e){return null}};
+   var av=function(id){if(window.AFQ_VM!="av")return null;/* «كل المواد»: ولا شي باهت */try{return window.grpAv?grpAv(id):null}catch(e){return null}};
    var act=GA[g]&&L.some(function(x){return x.id==GA[g]})?GA[g]:((L.filter(function(x){return qty[x.id]>0})[0]||L.filter(function(x){return av(x.id)!==false})[0]||L[0]).id);
    L.forEach(function(x){if(x.id!=act)cards[x.id].style.display="none"});var cd=cards[act],p=P[act];cd.style.display="";
    var gi=grpImg(g,A),im=cd.querySelector("img");if(im&&gi&&(p.gt||!p.img))im.src=gi;
