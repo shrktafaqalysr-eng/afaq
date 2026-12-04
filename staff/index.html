@@ -581,7 +581,7 @@ function tRecvGo(id){var t=(T[id]||{}).data;if(!t)return;var rc={},bad=0;t.rows.
  TRC="";var n=Object.keys(rc).length;return tPut(id,function(f){if(f.status!="sent")return;f.status="recv";f.recvBy=CFG.name;f.recvAt=Date.now();if(n)f.rc=rc},n?"✅ تم الاستلام — انسجل فرق بـ"+n+" صنف عند المدير":"✅ تم الاستلام")}
 
 /* ===== رقم نسخة تطبيق المجهزين + يتحدث وحده إذا اكو نسخة أحدث ===== */
-var STF_VER="v113";
+var STF_VER="v114";
 function stfVN(v){return parseInt(String(v||"").replace(/\D/g,""))||0}
 var _render41=render;render=function(){var r=_render41.apply(this,arguments);try{var w=$("who");if(w&&w.textContent.indexOf(STF_VER)<0)w.insertAdjacentHTML("beforeend",' <small style="opacity:.7;font-size:11px">· '+STF_VER+'</small>')}catch(e){}return r};
 async function stfUpdChk(){try{var r=await fetch("./index.html?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;var t=await r.text(),v=(t.match(/STF_VER="([^"]+)"/)||[])[1];if(!v||stfVN(v)<=stfVN(STF_VER))return;
@@ -1051,6 +1051,14 @@ function wiGo(){var t=($("wit")||{}).value||"",P=wiParse(t);if(!P){msg("ما ل�
  if(V=="sinv"&&SI&&!SI.id&&SI.rows&&SI.rows.length){if(!confirm("الفاتورة اللي مفتوحة بيها مواد — تنمسح وتنكتب مواد الطلب؟"))return}go()}
 var _vSale110=vSale;vSale=function(){var h=_vSale110.apply(this,arguments);try{var a='<button class="btn g" style="width:100%;margin-top:8px" onclick="V=\'scus\'';if(h.indexOf(a)>=0)h=h.replace(a,'<button class="btn g" style="width:100%;margin-top:8px;border:2px solid #25D366" onclick="wiOpen()">📥 طلب زبون من واتساب</button>'+a)}catch(e){}return h};
 var _vSInv110=vSInv;vSInv=function(){var h=_vSInv110.apply(this,arguments);try{if(SI&&!SI.id&&!SI.ro&&SI.it!="sret"){var a='<div class="card" style="padding:10px"><div style="font-size:13px;color:var(--mu)">لمن الفاتورة؟';if(h.indexOf(a)>=0)h=h.replace(a,(SI.wa?'<div class="card" style="padding:8px 12px;background:#e8f8ee;color:#1e8449;font-size:14px">📥 هاي الفاتورة من طلب واتساب — راجعها واحفظ</div>':'<button class="btn g" style="width:100%;margin:8px 0;border:2px solid #25D366" onclick="wiOpen()">📥 لصق طلب زبون من واتساب</button>')+a)}}catch(e){}return h};
+
+/* ===== v114: الألوان — نقطة اللون جنب اسم المادة، وبحث المحل يجمع ألوان المادة ببطاقة وحدة ===== */
+function gDot(x,sz){return x?'<i style="display:inline-block;width:'+(sz||13)+'px;height:'+(sz||13)+'px;border-radius:50%;background:'+E(x)+';border:1px solid rgba(0,0,0,.3);vertical-align:middle;margin-left:4px"></i>':""}
+var _vJob114=vJob;vJob=function(no){var h=_vJob114.apply(this,arguments);try{var d=J[no]&&J[no].data;(d&&d.rows||[]).forEach(function(r){var p=P(r.id);if(p&&p.gx){var a='<b>'+E(r.n)+'</b>';h=h.replace(a,'<b>'+gDot(p.gx,16)+E(r.n)+'</b>')}})}catch(e){}return h};
+var _siRes114=siRes;siRes=function(){var L=siFind(),G={},out=[],rest=[];L.forEach(function(p){if(p.g){if(!G[p.g]){G[p.g]=[];out.push(G[p.g])}G[p.g].push(p)}else rest.push(p)});if(!out.length)return _siRes114.apply(this,arguments);
+ var o=siFind,h;siFind=function(){return rest};try{h=rest.length?_siRes114.apply(this,arguments):""}finally{siFind=o}
+ return out.map(function(Lg){var f=Lg[0];return '<div class="card" style="padding:8px;margin:4px 0"><div style="display:flex;justify-content:space-between;gap:6px"><b>'+E(f.gn||f.n)+'</b><b>'+nf(f.p1)+'</b></div><div style="font-size:12px;color:var(--mu);margin:2px 0 6px">اختار اللون:</div><div style="display:flex;flex-wrap:wrap;gap:6px">'+Lg.map(function(p){var m=shStk(p,CFG.wh),oth=Object.keys(p.s||{}).some(function(w){return w!=CFG.wh&&w!="k"&&p.s[w]>0}),na=m<=0&&!oth;return '<button class="btn g" style="padding:6px 10px;font-size:14px;'+(na?'opacity:.45':'')+'" onclick="siAdd(\''+p.id+'\')">'+gDot(p.gx)+E(p.gc||p.n)+' <small style="color:'+(m>0?"#1e8449":"#c0392b")+'">'+(na?"غير متوفر":nf(m))+'</small></button>'}).join("")+'</div></div>'}).join("")+h};
+var _vSInv114=vSInv;vSInv=function(){var h=_vSInv114.apply(this,arguments);try{(SI&&SI.rows||[]).forEach(function(r,i){var p=PRM[r.id];if(p&&p.gx){var a=(i+1)+'. '+(p.k?"🧩 ":"")+E(p.n)+'</b>';h=h.replace(a,(i+1)+'. '+gDot(p.gx)+E(p.n)+'</b>')}})}catch(e){}return h};
 
 /* تنزيل التطبيق على الشاشة */
 var SA0=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true,AIN=/[?&]a=1/.test(location.search);if(AIN)try{localStorage.setItem("stf_inst","1")}catch(e){}
