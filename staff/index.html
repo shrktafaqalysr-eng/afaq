@@ -581,7 +581,7 @@ function tRecvGo(id){var t=(T[id]||{}).data;if(!t)return;var rc={},bad=0;t.rows.
  TRC="";var n=Object.keys(rc).length;return tPut(id,function(f){if(f.status!="sent")return;f.status="recv";f.recvBy=CFG.name;f.recvAt=Date.now();if(n)f.rc=rc},n?"✅ تم الاستلام — انسجل فرق بـ"+n+" صنف عند المدير":"✅ تم الاستلام")}
 
 /* ===== رقم نسخة تطبيق المجهزين + يتحدث وحده إذا اكو نسخة أحدث ===== */
-var STF_VER="v117";
+var STF_VER="v118";
 function stfVN(v){return parseInt(String(v||"").replace(/\D/g,""))||0}
 var _render41=render;render=function(){var r=_render41.apply(this,arguments);try{var w=$("who");if(w&&w.textContent.indexOf(STF_VER)<0)w.insertAdjacentHTML("beforeend",' <small style="opacity:.7;font-size:11px">· '+STF_VER+'</small>')}catch(e){}return r};
 async function stfUpdChk(){try{var r=await fetch("./index.html?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;var t=await r.text(),v=(t.match(/STF_VER="([^"]+)"/)||[])[1];if(!v||stfVN(v)<=stfVN(STF_VER))return;
@@ -1059,6 +1059,50 @@ var _siRes114=siRes;siRes=function(){var L=siFind(),G={},out=[],rest=[];L.forEac
  var o=siFind,h;siFind=function(){return rest};try{h=rest.length?_siRes114.apply(this,arguments):""}finally{siFind=o}
  return out.map(function(Lg){var f=Lg[0];return '<div class="card" style="padding:8px;margin:4px 0"><div style="display:flex;justify-content:space-between;gap:6px"><b>'+E(f.gn||f.n)+'</b><b>'+nf(f.p1)+'</b></div><div style="font-size:12px;color:var(--mu);margin:2px 0 6px">اختار اللون:</div><div style="display:flex;flex-wrap:wrap;gap:6px">'+Lg.map(function(p){var m=shStk(p,CFG.wh),oth=Object.keys(p.s||{}).some(function(w){return w!=CFG.wh&&w!="k"&&p.s[w]>0}),na=m<=0&&!oth;return '<button class="btn g" style="padding:6px 10px;font-size:14px;'+(na?'opacity:.45':'')+'" onclick="siAdd(\''+p.id+'\')">'+gDot(p.gx)+E(p.gc||p.n)+' <small style="color:'+(m>0?"#1e8449":"#c0392b")+'">'+(na?"غير متوفر":nf(m))+'</small></button>'}).join("")+'</div></div>'}).join("")+h};
 var _vSInv114=vSInv;vSInv=function(){var h=_vSInv114.apply(this,arguments);try{(SI&&SI.rows||[]).forEach(function(r,i){var p=PRM[r.id];if(p&&p.gx){var a=(i+1)+'. '+(p.k?"🧩 ":"")+E(p.n)+'</b>';h=h.replace(a,(i+1)+'. '+gDot(p.gx)+E(p.n)+'</b>')}})}catch(e){}return h};
+/* ===== v118: دخول بحساب (Firebase) ===== */
+var FBM={k:"AIzaSyDWNmhzDD6FcRJbE4GfBtmhZuEPghUHxpc",dom:"afaq-alyusr.firebaseapp.com",db:"https://firestore.googleapis.com/v1/projects/afaq-alyusr/databases/(default)/documents",tok:null,exp:0};
+function fbmS(){try{return JSON.parse(localStorage.getItem(FBM.ls)||"{}")||{}}catch(e){return{}}}
+function fbmW(o){try{if(o)localStorage.setItem(FBM.ls,JSON.stringify(o));else localStorage.removeItem(FBM.ls)}catch(e){}}
+function fbmErr(e){var m=String((e&&e.message)||e||"");var T={INVALID_LOGIN_CREDENTIALS:"اسم المستخدم أو كلمة السر غلط",INVALID_PASSWORD:"اسم المستخدم أو كلمة السر غلط",EMAIL_NOT_FOUND:"اسم المستخدم أو كلمة السر غلط",INVALID_EMAIL:"اسم المستخدم مكتوب غلط",TOO_MANY_ATTEMPTS:"محاولات كثيرة — انتظر شوية وجرّب",USER_DISABLED:"الحساب موقوف — راجع المدير",OFF:"الحساب موقوف — راجع المدير",ROLE:"هذا الحساب مو لهذا التطبيق",NOCFG:"المدير بعده ما فعّل الحسابات — بلّغه",PERMISSION_DENIED:"الحساب موقوف أو ما عنده صلاحية — راجع المدير","Failed to fetch":"ماكو إنترنت",NetworkError:"ماكو إنترنت","Load failed":"ماكو إنترنت"};for(var k in T)if(m.indexOf(k)>=0)return T[k];return m}
+function fbmNet(e){return /Failed to fetch|NetworkError|Load failed|TypeError|HTTP 5/.test(String((e&&e.message)||e))}
+async function fbmPost(u,b,form){var r=await fetch(u,{method:"POST",headers:{"Content-Type":form?"application/x-www-form-urlencoded":"application/json"},body:form?b:JSON.stringify(b)});var j=await r.json().catch(function(){return{}});if(!r.ok)throw new Error((j.error&&j.error.message)||("HTTP "+r.status));return j}
+async function fbmTok(){if(FBM.tok&&Date.now()<FBM.exp)return FBM.tok;var s=fbmS();if(!s.rt)throw new Error("NOLOGIN");
+ var j=await fbmPost("https://securetoken.googleapis.com/v1/token?key="+FBM.k,"grant_type=refresh_token&refresh_token="+encodeURIComponent(s.rt),1);FBM.tok=j.id_token;FBM.exp=Date.now()+(+j.expires_in||3600)*1000-120000;if(j.refresh_token&&j.refresh_token!=s.rt){s.rt=j.refresh_token;fbmW(s)}return FBM.tok}
+function fbmU(d){var o={},f=(d&&d.fields)||{};Object.keys(f).forEach(function(k){var v=f[k];o[k]=v.booleanValue!=null?!!v.booleanValue:v.integerValue!=null?+v.integerValue:v.doubleValue!=null?+v.doubleValue:v.stringValue});return o}
+async function fbmGet(p){var t=await fbmTok();var r=await fetch(FBM.db+p,{headers:{Authorization:"Bearer "+t}});if(r.status==404)return null;var j=await r.json().catch(function(){return{}});if(!r.ok)throw new Error((j.error&&(j.error.status||j.error.message))||("HTTP "+r.status));return fbmU(j)}
+/* دخول: يرجع {a:الحساب, c:إعدادات GitHub} */
+async function fbmLogin(user,pw){user=String(user||"").trim().toLowerCase();if(!user||!pw)throw new Error("اكتب اسم المستخدم وكلمة السر");var em=user.indexOf("@")>0?user:user+"@"+FBM.dom;
+ var j=await fbmPost("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+FBM.k,{email:em,password:pw,returnSecureToken:true});
+ FBM.tok=j.idToken;FBM.exp=Date.now()+(+j.expiresIn||3600)*1000-120000;fbmW({rt:j.refreshToken,uid:j.localId,u:user});
+ try{var a=await fbmGet("/users/"+j.localId);if(!a||!a.on)throw new Error("OFF");if(a.role!=FBM.role)throw new Error("ROLE");var c=await fbmGet("/cfg/"+FBM.role);if(!c||!c.t)throw new Error("NOCFG");var s=fbmS();s.rev=a.rev||1;fbmW(s);return{a:a,c:c}}
+ catch(e){fbmW(null);FBM.tok=null;throw e}}
+/* فحص دوري: الحساب بعده شغّال؟ — إذا انوقف أو انطرد: يتسكر الجهاز */
+async function fbmCheck(){var s=fbmS();if(!s.rt||navigator.onLine===false)return null;
+ try{var a=await fbmGet("/users/"+s.uid);if(!a||!a.on||a.role!=FBM.role)return"off";if((a.rev||1)!=(s.rev||1))return"kick";var c=await fbmGet("/cfg/"+FBM.role);return{a:a,c:c}}
+ catch(e){var m=String((e&&e.message)||e);if(/USER_DISABLED|USER_NOT_FOUND/.test(m))return"off";return null}}/* PERMISSION_DENIED أو خطأ شبكة: ما نسكر (نحتاج دليل أكيد) */
+function fbmLoginBox(fn){return '<div class="card" id="fbmbox"><b style="font-size:17px">🔐 دخول بحسابك</b><div style="font-size:13px;color:var(--mu);margin:4px 0 8px">اسم المستخدم وكلمة السر من المدير.</div><input id="fbmu" dir="ltr" autocapitalize="off" autocomplete="username" placeholder="اسم المستخدم" style="text-align:left"><input id="fbmp" type="password" dir="ltr" autocomplete="current-password" placeholder="كلمة السر" style="text-align:left" onkeydown="if(event.key==\'Enter\')'+fn+'()"><div id="fbme" style="color:#c0392b;font-size:13px;min-height:18px"></div><button class="btn" id="fbmgo" style="width:100%" onclick="'+fn+'()">🔓 دخول</button></div>'}
+
+FBM.ls="stf_fb";FBM.role="wh";
+function stfFbApply(a,c){if(c&&c.t){CFG.o=c.o;CFG.r=c.r;CFG.t=c.t}CFG.fb=1;CFG.acc=a.l||CFG.acc||"";if(a.wh){CFG.wh=a.wh;CFG.whn=a.whn||""}try{localStorage.setItem("stf_cfg",JSON.stringify(CFG))}catch(e){}}
+function stfFbClr(){var ks=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^stf_/.test(k))ks.push(k)}ks.forEach(function(k){localStorage.removeItem(k)})}catch(e){}}
+function stfFbWipe(why){stfFbClr();
+ CFG={};J={};R={};FBM.tok=null;document.body.innerHTML='<div style="font-family:system-ui;text-align:center;padding:60px 20px;direction:rtl"><div style="font-size:48px">🔒</div><b style="font-size:20px">'+E(why)+'</b><div style="margin-top:10px;color:#777">تنمسحت بيانات التطبيق من هذا الجهاز.</div></div>';setTimeout(function(){stfFbClr();location.reload()},5000)}
+async function stfFbGo(){var b=$("fbmgo"),e=$("fbme");b.disabled=true;e.style.color="#777";e.textContent="⏳ لحظة…";
+ try{var r=await fbmLogin($("fbmu").value,$("fbmp").value);var chW=CFG.wh&&r.a.wh&&CFG.wh!=r.a.wh;stfFbApply(r.a,r.c);e.textContent="";msg("✅ دخلت: "+(r.a.l||"")+(r.a.whn?" · 🏬 "+r.a.whn:""));
+  if(CFG.name&&V=="set")go("jobs");else render();sync(1)}
+ catch(x){e.style.color="#c0392b";e.textContent=fbmErr(x);b.disabled=false}}
+function stfFbOut(){if(!confirm("تسجيل خروج؟ بيانات التطبيق تنمسح من هذا الجهاز، وأي شي ما انرفع يروح."))return;stfFbWipe("سجّلت خروج")}
+var stfFbT=0;async function stfFbChk(force){if(!CFG.fb)return;if(!force&&Date.now()-stfFbT<120000)return;stfFbT=Date.now();var r=await fbmCheck();
+ if(r=="off")return stfFbWipe("الحساب موقوف — راجع المدير");if(r=="kick")return stfFbWipe("المدير طلب دخول جديد — ادخل بحسابك مرة ثانية");
+ if(r&&r.a){var ch=(r.c&&r.c.t&&(r.c.t!=CFG.t||r.c.o!=CFG.o||r.c.r!=CFG.r))||(r.a.wh&&r.a.wh!=CFG.wh);if(ch){stfFbApply(r.a,r.c);render();sync(1)}}}
+setTimeout(function(){stfFbChk(1)},4000);setInterval(function(){stfFbChk(1)},10*60000);document.addEventListener("visibilitychange",function(){if(!document.hidden)stfFbChk()});
+var _api118=api;api=async function(){var r=await _api118.apply(this,arguments);try{if(r&&(r.status==401||r.status==403)&&CFG.fb)setTimeout(function(){stfFbChk(1)},0)}catch(e){}return r};
+var _whSel118=whSel;whSel=function(){if(CFG.fb&&CFG.wh)return '<div style="padding:8px 10px;border-radius:10px;background:rgba(201,162,75,.12);margin:6px 0">🏬 مستودعك: <b>'+E(CFG.whn||"")+'</b> <small style="color:var(--mu)">(من حسابك)</small></div>';return _whSel118.apply(this,arguments)};
+var _vSet118=vSet;vSet=function(){var h=_vSet118.apply(this,arguments);
+ if(CFG.fb)return h.replace('<textarea id="skey"','<textarea id="skey" style="display:none"')+'<div class="card"><b>🔐 الحساب</b><div style="margin:6px 0">'+E(CFG.acc||"")+' <span style="color:#1e8449">✅ داخل</span></div><button class="btn g" style="width:100%" onclick="stfFbOut()">🚪 تسجيل خروج من هذا الجهاز</button></div>';
+ if(CFG.t)return '<div id="fbmwrap"><button class="btn" style="width:100%;margin-bottom:8px" onclick="this.parentNode.innerHTML=fbmLoginBox(\'stfFbGo\')">🔐 دخول بحساب من المدير</button></div>'+h;
+ return fbmLoginBox("stfFbGo")+'<div style="text-align:center;color:var(--mu);font-size:13px;margin:-4px 0 8px">أو بالطريقة القديمة (رمز الربط) ⬇</div>'+h};
+var _render118=render;render=function(bg){var r=_render118.apply(this,arguments);try{if(CFG.t&&!CFG.fb&&V!="set"&&!$("fbmban")){var m=$("m");if(m)m.insertAdjacentHTML("afterbegin",'<div id="fbmban" class="card" style="background:rgba(201,162,75,.15);display:flex;align-items:center;gap:8px;padding:8px 10px"><span style="flex:1;font-size:13px">🔐 صار أكو دخول بحساب — اطلب اسم المستخدم وكلمة السر من المدير</span><button class="btn" style="padding:6px 10px" onclick="go(\'set\')">دخول</button></div>')}}catch(e){}return r};
 
 /* تنزيل التطبيق على الشاشة */
 var SA0=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true,AIN=/[?&]a=1/.test(location.search);if(AIN)try{localStorage.setItem("stf_inst","1")}catch(e){}
