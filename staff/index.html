@@ -581,7 +581,7 @@ function tRecvGo(id){var t=(T[id]||{}).data;if(!t)return;var rc={},bad=0;t.rows.
  TRC="";var n=Object.keys(rc).length;return tPut(id,function(f){if(f.status!="sent")return;f.status="recv";f.recvBy=CFG.name;f.recvAt=Date.now();if(n)f.rc=rc},n?"✅ تم الاستلام — انسجل فرق بـ"+n+" صنف عند المدير":"✅ تم الاستلام")}
 
 /* ===== رقم نسخة تطبيق المجهزين + يتحدث وحده إذا اكو نسخة أحدث ===== */
-var STF_VER="v118";
+var STF_VER="v119";
 function stfVN(v){return parseInt(String(v||"").replace(/\D/g,""))||0}
 var _render41=render;render=function(){var r=_render41.apply(this,arguments);try{var w=$("who");if(w&&w.textContent.indexOf(STF_VER)<0)w.insertAdjacentHTML("beforeend",' <small style="opacity:.7;font-size:11px">· '+STF_VER+'</small>')}catch(e){}return r};
 async function stfUpdChk(){try{var r=await fetch("./index.html?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;var t=await r.text(),v=(t.match(/STF_VER="([^"]+)"/)||[])[1];if(!v||stfVN(v)<=stfVN(STF_VER))return;
@@ -1100,9 +1100,10 @@ var _api118=api;api=async function(){var r=await _api118.apply(this,arguments);t
 var _whSel118=whSel;whSel=function(){if(CFG.fb&&CFG.wh)return '<div style="padding:8px 10px;border-radius:10px;background:rgba(201,162,75,.12);margin:6px 0">🏬 مستودعك: <b>'+E(CFG.whn||"")+'</b> <small style="color:var(--mu)">(من حسابك)</small></div>';return _whSel118.apply(this,arguments)};
 var _vSet118=vSet;vSet=function(){var h=_vSet118.apply(this,arguments);
  if(CFG.fb)return h.replace('<textarea id="skey"','<textarea id="skey" style="display:none"')+'<div class="card"><b>🔐 الحساب</b><div style="margin:6px 0">'+E(CFG.acc||"")+' <span style="color:#1e8449">✅ داخل</span></div><button class="btn g" style="width:100%" onclick="stfFbOut()">🚪 تسجيل خروج من هذا الجهاز</button></div>';
- if(CFG.t)return '<div id="fbmwrap"><button class="btn" style="width:100%;margin-bottom:8px" onclick="this.parentNode.innerHTML=fbmLoginBox(\'stfFbGo\')">🔐 دخول بحساب من المدير</button></div>'+h;
+ if(CFG.t&&!stfFbOpen)return '<div id="fbmwrap"><button class="btn" style="width:100%;margin-bottom:8px" onclick="stfFbOpen=1;this.parentNode.innerHTML=fbmLoginBox(\'stfFbGo\')">🔐 دخول بحساب من المدير</button></div>'+h;
  return fbmLoginBox("stfFbGo")+'<div style="text-align:center;color:var(--mu);font-size:13px;margin:-4px 0 8px">أو بالطريقة القديمة (رمز الربط) ⬇</div>'+h};
-var _render118=render;render=function(bg){var r=_render118.apply(this,arguments);try{if(CFG.t&&!CFG.fb&&V!="set"&&!$("fbmban")){var m=$("m");if(m)m.insertAdjacentHTML("afterbegin",'<div id="fbmban" class="card" style="background:rgba(201,162,75,.15);display:flex;align-items:center;gap:8px;padding:8px 10px"><span style="flex:1;font-size:13px">🔐 صار أكو دخول بحساب — اطلب اسم المستخدم وكلمة السر من المدير</span><button class="btn" style="padding:6px 10px" onclick="go(\'set\')">دخول</button></div>')}}catch(e){}return r};
+var stfFbOpen=0,stfInSync=0;var _sync119=sync;sync=async function(){stfInSync=1;try{return await _sync119.apply(this,arguments)}finally{stfInSync=0}};
+var _render118=render;render=function(bg){if((bg||stfInSync)&&V=="set"&&$("fbmu"))return;/* v119: لا تعيد رسم شاشة الدخول وهو يكتب */var r=_render118.apply(this,arguments);try{if(CFG.t&&!CFG.fb&&V!="set"&&!$("fbmban")){var m=$("m");if(m)m.insertAdjacentHTML("afterbegin",'<div id="fbmban" class="card" style="background:rgba(201,162,75,.15);display:flex;align-items:center;gap:8px;padding:8px 10px"><span style="flex:1;font-size:13px">🔐 صار أكو دخول بحساب — اطلب اسم المستخدم وكلمة السر من المدير</span><button class="btn" style="padding:6px 10px" onclick="go(\'set\')">دخول</button></div>')}}catch(e){}return r};
 
 /* تنزيل التطبيق على الشاشة */
 var SA0=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true,AIN=/[?&]a=1/.test(location.search);if(AIN)try{localStorage.setItem("stf_inst","1")}catch(e){}
