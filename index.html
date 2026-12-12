@@ -91,7 +91,7 @@ input,textarea,select{font-size:16px}
 
 <script>var qc={},pov={},curCat=null,CATS=[];</script>
 <script src="data.js"></script>
-<script>if(typeof SEED=="undefined")var SEED=[];</script>
+<script>if(typeof SEED=="undefined")var SEED=[];try{SEED=SEED.filter(function(p){return !p.nc})}catch(e){}</script>
 <script>
 var mine=[];try{mine=JSON.parse(localStorage.getItem("afaq_prods")||"[]")}catch(e){}
 var qty={};
