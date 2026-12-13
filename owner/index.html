@@ -288,6 +288,218 @@ var _load118=load;load=function(manual){if(!CFG.t){ownFbBox();return Promise.res
 var _render118=render;render=function(){var r=_render118.apply(this,arguments);try{var m=$("m");if(m&&!$("fbmban")){if(CFG.t&&!CFG.fb)m.insertAdjacentHTML("afterbegin",'<div id="fbmban" class="card" style="display:flex;align-items:center;gap:8px;padding:8px 10px"><span style="flex:1;font-size:13px">🔐 صار أكو دخول بحساب — اطلب اسم المستخدم وكلمة السر من المدير</span><button class="btn" style="padding:6px 10px;width:auto" onclick="ownFbBox()">دخول</button></div>');
  else if(CFG.fb&&V=="home")m.insertAdjacentHTML("beforeend",'<div id="fbmban" style="text-align:center;margin:14px 0"><button class="btn" style="background:#777;width:auto;padding:6px 14px" onclick="ownFbOut()">🚪 تسجيل خروج من هذا الجهاز</button></div>')}}catch(e){}return r};
 
+/* ===== آفاق اليسر — النظام الجديد: الأساس (fb2) =====
+   قاعدة البيانات: Firestore (REST) تحت env/<بيئة>/...
+   كل سجل = وثيقة: j (السجل نفسه JSON) · o (ترتيبه) · v (رقم نسخته) · b (منو كتبه) · u (وكت السيرفر) · del (ممسوح)
+   meta/clock: لكل قسم وكت آخر تغيير — الأجهزة تقراه (قراءة وحدة) وتسحب بس الأقسام اللي تغيّرت
+   هذا الملف ما يعتمد على شاشات البرنامج: يحتاج بس دالة تعطيه رمز الدخول (FB2.tok) */
+var FB2=(function(){
+ var P="projects/afaq-alyusr/databases/(default)/documents",BASE="https://firestore.googleapis.com/v1/",MAXW=400,CHUNK=700000;
+ var X={env:"test",tok:null,uid:"",stats:{r:0,w:0,d:0}},GCOL={gj:1,gt:1,gr:1};
+ function root(){return P+"/env/"+X.env}
+ function sleep(ms){return new Promise(function(o){setTimeout(o,ms)})}
+ /* ---- قيم Firestore ---- */
+ function val(v){if(v===null||v===undefined)return{nullValue:null};if(typeof v=="boolean")return{booleanValue:v};if(typeof v=="number")return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};
+  if(typeof v=="string")return{stringValue:v};if(Array.isArray(v))return{arrayValue:{values:v.map(val)}};var f={};Object.keys(v).forEach(function(k){f[k]=val(v[k])});return{mapValue:{fields:f}}}
+ function unval(x){if(!x)return null;if("stringValue" in x)return x.stringValue;if("integerValue" in x)return +x.integerValue;if("doubleValue" in x)return +x.doubleValue;if("booleanValue" in x)return!!x.booleanValue;
+  if("timestampValue" in x)return x.timestampValue;if("nullValue" in x)return null;if("arrayValue" in x)return((x.arrayValue||{}).values||[]).map(unval);if("mapValue" in x){var o={},f=(x.mapValue||{}).fields||{};Object.keys(f).forEach(function(k){o[k]=unval(f[k])});return o}return null}
+ function fields(d){var o={},f=(d&&d.fields)||{};Object.keys(f).forEach(function(k){o[k]=unval(f[k])});return o}
+ /* ---- الطلبات (مع إعادة المحاولة) ---- */
+ function E(code,msg,extra){var e=new Error(code+(msg?": "+msg:""));e.code=code;if(extra)Object.assign(e,extra);return e}
+ async function req(m,url,body,kind){var tries=0;for(;;){var t=await X.tok();var r;
+   try{r=await fetch(BASE+url,{method:m,headers:Object.assign({Authorization:"Bearer "+t},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined})}
+   catch(e){throw E("OFFLINE",String(e&&e.message||e))}
+   if(r.status==404&&m=="GET")return null;var j=await r.json().catch(function(){return{}});
+   if(r.ok)return j;var st=(j.error&&j.error.status)||("HTTP"+r.status),ms=(j.error&&j.error.message)||"";
+   if((r.status==429||r.status==503||r.status==500||st=="ABORTED"&&kind!="tx"||st=="UNAVAILABLE")&&tries<5){tries++;await sleep(400*Math.pow(2,tries));continue}
+   if(r.status==401&&tries<1&&X.reauth){tries++;await X.reauth();continue}
+   throw E(st,ms,{http:r.status})}}
+ /* ---- مسارات ---- */
+ function did(k){return encodeURIComponent(String(k)).replace(/\./g,"%2E").replace(/%/g,"~")}
+ function name(col,id){return root()+"/"+col+"/"+id}
+ /* ---- قراءة ---- */
+ async function getDoc(col,id){X.stats.r++;var d=await req("GET",name(col,id));return d?{id:id,f:fields(d),ut:d.updateTime}:null}
+ async function query(col,since,limit,gt){var q={from:[{collectionId:col}],orderBy:[{field:{fieldPath:"u"},direction:"ASCENDING"}],limit:limit||500};
+  if(since)q.where={fieldFilter:{field:{fieldPath:"u"},op:gt?"GREATER_THAN":"GREATER_THAN_OR_EQUAL",value:{timestampValue:since}}};
+  var a=await req("POST",root()+":runQuery",{structuredQuery:q}),out=[],rt=null;(a||[]).forEach(function(x){if(x.readTime)rt=x.readTime;if(x.document){X.stats.r++;var d=x.document;out.push({id:d.name.split("/").pop(),f:fields(d),ut:d.updateTime})}});if(!out.length)X.stats.r++;return{docs:out,readTime:rt}}
+ /* كل وثائق قسم تغيّرت من وكت معيّن (صفحات) */
+ /* after=true: بس اللي بعد وكت القراءة السابقة (readTime) */
+ async function pullCol(col,since,after){var all={},s=since,rt=null,guard=0,first=true;for(;;){var q=await query(col,s,500,after&&first);first=false;rt=q.readTime||rt;var n=0;q.docs.forEach(function(d){if(!all[d.id]||all[d.id].ut<d.ut){all[d.id]=d;n++}});
+   if(q.docs.length<500||!n||++guard>400)break;s=q.docs[q.docs.length-1].f.u}return{docs:Object.keys(all).map(function(k){return all[k]}),readTime:rt}}
+ /* ---- كتابة ذرّية: كلها تنكتب أو ولا وحدة ---- */
+ function wDoc(col,id,j,o,extra){var f={j:JSON.stringify(j),o:o==null?0:o,v:(extra&&extra.v)||1,b:X.uid||""};if(extra&&extra.del){f.del=true;f.j=""}
+  var w={update:{name:name(col,id),fields:{}},updateTransforms:[{fieldPath:"u",setToServerValue:"REQUEST_TIME"}]};Object.keys(f).forEach(function(k){w.update.fields[k]=val(f[k])});
+  if(extra&&extra.ut)w.currentDocument={updateTime:extra.ut};else if(extra&&extra.isNew)w.currentDocument={exists:false};return w}
+ function wClock(cols,doc){var w={update:{name:root()+"/meta/"+(doc||"clock"),fields:{}},updateMask:{fieldPaths:[]},updateTransforms:[]};cols.forEach(function(c){w.updateTransforms.push({fieldPath:"c."+c,setToServerValue:"REQUEST_TIME"})});return w}
+ async function commit(writes,tx){var cols={},gc={};writes.forEach(function(w){var m=w.update&&w.update.name.match(/\/env\/[^/]+\/([^/]+)\/[^/]+$/);if(m&&m[1]!="meta"){if(GCOL[m[1]])gc[m[1]]=1;else cols[m[1]]=1}});
+  /* ملفات التجهيز (gj/gt/gr) إلها ساعة منفصلة (meta/gclock) حتى ما تختلط ويا بيانات المدير */
+  var all=writes.concat(Object.keys(cols).length?[wClock(Object.keys(cols))]:[]).concat(Object.keys(gc).length?[wClock(Object.keys(gc),"gclock")]:[]);X.stats.w+=writes.length;
+  var b={writes:all};if(tx)b.transaction=tx;var r=await req("POST",P+":commit",b,tx?"tx":"");return r}
+ async function commitMany(writes,onProg){for(var i=0;i<writes.length;i+=MAXW){await commit(writes.slice(i,i+MAXW));if(onProg)onProg(Math.min(i+MAXW,writes.length),writes.length)}}
+ /* ---- المعاملة: قراءة + كتابة مضمونة (مثل رقم الفاتورة) ---- */
+ async function transact(fn){for(var a=0;a<8;a++){var t=await req("POST",P+":beginTransaction",{});var tx=t.transaction;
+   var get=async function(col,id){X.stats.r++;var d=await req("GET",name(col,id)+"?transaction="+encodeURIComponent(tx));return d?{id:id,f:fields(d),ut:d.updateTime}:null};
+   try{var writes=await fn(get);await commit(writes,tx);return true}catch(e){if(/^(ABORTED|FAILED_PRECONDITION|ALREADY_EXISTS)$/.test(e.code)&&a<7){await sleep(80*(a+1)+Math.random()*120);continue}throw e}}throw E("ABORTED","busy")}
+ async function clock(){var d=await getDoc("meta","clock");return(d&&d.f.c)||{}}
+
+ /* ===== المخطط: من النسخة الاحتياطية ← وثائق، ومن الوثائق ← نسخة ===== */
+ var SKIP={afaq_gh:1};/* رموز GitHub ما تنحفظ بالقاعدة */
+ function keyOf(x){if(!x||typeof x!="object"||Array.isArray(x))return null;if(x.id!=null)return"id";if(x.c!=null&&x.n!=null)return"c";if(x.no!=null)return"no";return null}
+ function listKey(L){if(!Array.isArray(L)||!L.length)return null;var k=keyOf(L[0]);if(!k)return null;for(var i=0;i<L.length;i++)if(keyOf(L[i])!=k&&!(L[i]&&L[i][k]!=null))return null;return k}
+ /* backup.data → {cols:{col:[{id,o,j}]}, sets:{name:json}} */
+ function toDocs(data){var cols={},sets={};
+  function addList(col,L,k){var seen={};cols[col]=L.map(function(x,i){var base=did(x[k]),id=base;if(seen[base]){id=base+"~"+(seen[base]++)}else seen[base]=1;return{id:id,o:i,j:x}})}
+  Object.keys(data).forEach(function(K){if(SKIP[K])return;var raw=data[K],v;
+   if(K=="afaq_acct"){var A=typeof raw=="string"?JSON.parse(raw):raw,rest={};Object.keys(A).forEach(function(n){var L=A[n],k=listKey(L);if(k&&L.length>20)addList("a_"+n,L,k);else rest[n]=L});sets.a_main=rest;sets.a_keys=Object.keys(A);return}
+   try{v=JSON.parse(raw)}catch(e){sets["r_"+K]=raw;return}
+   var k=listKey(v);if(k&&v.length>20)addList("k_"+K,v,k);else sets["k_"+K]=v});
+  return{cols:cols,sets:sets}}
+ /* العكس: {cols, sets} → backup.data (بنفس الترتيب) */
+ function fromDocs(D){var data={},A={},keys=D.sets.a_keys||[];var rest=D.sets.a_main||{};
+  Object.keys(D.sets).forEach(function(n){if(n.indexOf("k_")==0)data[n.slice(2)]=JSON.stringify(D.sets[n]);else if(n.indexOf("r_")==0)data[n.slice(2)]=D.sets[n]});
+  Object.keys(D.cols).forEach(function(c){var L=D.cols[c].filter(function(x){return!x.del}).sort(function(a,b){return a.o-b.o}).map(function(x){return x.j});if(c.indexOf("a_")==0)A[c.slice(2)]=L;else if(c.indexOf("k_")==0&&(L.length||!(("k_"+c.slice(2)) in D.sets)))data[c.slice(2)]=JSON.stringify(L)});
+  /* قسم صار فارغ لأن القائمة رجعت صغيرة (انحفظت ويا الإعدادات): نعتمد الإعدادات */
+  Object.keys(A).forEach(function(n){if(!A[n].length&&(n in rest))delete A[n]});var acct={};keys.forEach(function(n){acct[n]=n in A?A[n]:rest[n]});Object.keys(rest).forEach(function(n){if(!(n in acct))acct[n]=rest[n]});Object.keys(A).forEach(function(n){if(!(n in acct))acct[n]=A[n]});
+  if(keys.length||Object.keys(A).length)data.afaq_acct=JSON.stringify(acct);return data}
+ /* set كبير ينقسم على أكثر من وثيقة */
+ function setWrites(name0,v){var s=JSON.stringify(v),n=Math.max(1,Math.ceil(s.length/CHUNK)),W=[];for(var i=0;i<n;i++){var w=wDoc("set",did(name0)+(i?"~p"+i:""),i?s.slice(i*CHUNK,(i+1)*CHUNK):{n:n,s:s.slice(0,CHUNK)},0);W.push(w)}return W}
+ function readSets(docs){var by={};docs.forEach(function(d){if(d.f.del)return;var j=d.f.j?JSON.parse(d.f.j):null,m=d.id.match(/^(.*?)(~p(\d+))?$/);(by[m[1]]=by[m[1]]||{})[m[3]?+m[3]:0]=j});
+  var out={};Object.keys(by).forEach(function(k){var p=by[k],h=p[0];if(!h||h.n==null)return;var s=h.s;for(var i=1;i<h.n;i++){if(p[i]==null)throw E("PARTIAL","set "+k);s+=p[i]}out[decodeURIComponent(k.replace(/~/g,"%"))]=JSON.parse(s)});return out}
+ /* نقل كامل لبيئة: يمسح القديم بنفس البيئة ويكتب الجديد */
+ async function migrate(data,onProg){var D=toDocs(data),W=[];Object.keys(D.sets).forEach(function(n){W=W.concat(setWrites(n,D.sets[n]))});
+  Object.keys(D.cols).forEach(function(c){D.cols[c].forEach(function(x){var s=JSON.stringify(x.j);if(s.length>900000)throw E("TOOBIG",c+"/"+x.id);W.push(wDoc(c,x.id,x.j,x.o))})});
+  var cl=await clock(),old=Object.keys(cl).filter(function(c){return c!="set"&&!D.cols[c]});
+  /* أقسام قديمة بنفس البيئة وما موجودة بالنسخة: تنعلّم ممسوحة */
+  for(var c of old){var q=await pullCol(c,null);q.docs.forEach(function(d){if(!d.f.del)W.push(wDoc(c,d.id,null,d.f.o,{del:true}))})}
+  var qs=await pullCol("set",null),keep={};W.forEach(function(w){var m=w.update.name.match(/\/set\/([^/]+)$/);if(m)keep[m[1]]=1});qs.docs.forEach(function(d){if(!keep[d.id]&&!d.f.del)W.push(wDoc("set",d.id,null,0,{del:true}))});
+  /* سجلات بالقاعدة وما موجودة بالنسخة (بالأقسام الموجودة) */
+  for(var c2 of Object.keys(D.cols)){var have={};D.cols[c2].forEach(function(x){have[x.id]=1});if(cl[c2]){var q2=await pullCol(c2,null);q2.docs.forEach(function(d){if(!have[d.id]&&!d.f.del)W.push(wDoc(c2,d.id,null,d.f.o,{del:true}))})}}
+  await commitMany(W,onProg);return{writes:W.length,cols:Object.keys(D.cols).reduce(function(o,c){o[c]=D.cols[c].length;return o},{}),sets:Object.keys(D.sets).length}}
+ /* قراءة كاملة من القاعدة → backup.data */
+ async function readAll(onProg){var cl=await clock(),cols={},n=0,names=Object.keys(cl);var sd=await pullCol("set",null);
+  for(var c of names){if(c=="set")continue;var q=await pullCol(c,null);cols[c]=q.docs.filter(function(d){return!d.f.del}).map(function(d){return{id:d.id,o:d.f.o,j:JSON.parse(d.f.j)}});n++;if(onProg)onProg(n,names.length)}
+  return fromDocs({cols:cols,sets:readSets(sd.docs)})}
+ /* مقارنة دقيقة بين نسختين (بعد ترتيب المفاتيح) */
+ function canon(v){if(Array.isArray(v))return v.map(canon);if(v&&typeof v=="object"){var o={};Object.keys(v).sort().forEach(function(k){o[k]=canon(v[k])});return o}return v}
+ function diff(a,b,path,out,lim){out=out||[];lim=lim||50;path=path||"";if(out.length>=lim)return out;
+  if(JSON.stringify(canon(a))===JSON.stringify(canon(b)))return out;
+  if(a&&b&&typeof a=="object"&&typeof b=="object"&&Array.isArray(a)==Array.isArray(b)){if(Array.isArray(a)&&a.length!=b.length){out.push(path+" (العدد "+a.length+" ≠ "+b.length+")");return out}
+   var ks={};Object.keys(a).concat(Object.keys(b)).forEach(function(k){ks[k]=1});Object.keys(ks).forEach(function(k){diff(a[k],b[k],path+"/"+k,out,lim)});return out}
+  out.push(path+": "+String(JSON.stringify(a)).slice(0,60)+" ≠ "+String(JSON.stringify(b)).slice(0,60));return out}
+ function cmpData(a,b){var out=[];var ks={};Object.keys(a).concat(Object.keys(b)).forEach(function(k){if(!SKIP[k])ks[k]=1});
+  Object.keys(ks).forEach(function(k){var x=a[k],y=b[k];try{x=x==null?x:JSON.parse(x)}catch(e){}try{y=y==null?y:JSON.parse(y)}catch(e){}diff(x,y,k,out)});return out}
+ return{X:X,val:val,unval:unval,getDoc:getDoc,query:query,pullCol:pullCol,wDoc:wDoc,commit:commit,commitMany:commitMany,transact:transact,clock:clock,
+  toDocs:toDocs,fromDocs:fromDocs,setWrites:setWrites,readSets:readSets,migrate:migrate,readAll:readAll,cmpData:cmpData,did:did,E:E}})();
+/* ===== المرآة: كل تغيير محلي ينكتب بالسحابة (سجل سجل) =====
+   S (الحالة المحفوظة): {cols:{col:{id:{h,o}}}, sets:{name:{h,n}}}
+   - ترتيب ثابت (o): السجل القديم يحتفظ بترتيبه، والجديد ياخذ ترتيب بين جيرانه — فمسح سجل ما يعيد كتابة الباقي
+   - حماية: إذا قسم راح يفقد أكثر من 20% من سجلاته مرة وحدة، ما يمسح ويوقف (بيانات ناقصة بالجهاز) */
+FB2.hash=function(s){var h1=0x811c9dc5,h2=0x01000193;for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);h1=Math.imul(h1^c,16777619)>>>0;h2=Math.imul(h2^c,2246822519)>>>0}return h1.toString(36)+h2.toString(36)+s.length.toString(36)};
+FB2.mirrorPlan=function(data,S,force){var D=FB2.toDocs(data),W=[],nS={cols:{},sets:{}},stat={up:0,del:0,cols:{}};S=S||{cols:{},sets:{}};
+ Object.keys(D.sets).forEach(function(n){var s=JSON.stringify(D.sets[n]),h=FB2.hash(s),old=S.sets[n],ws=FB2.setWrites(n,D.sets[n]);nS.sets[n]={h:h,n:ws.length};
+  if(!old||old.h!=h){W=W.concat(ws);stat.up++;if(old&&old.n>ws.length)for(var i=ws.length;i<old.n;i++)W.push(FB2.wDoc("set",FB2.did(n)+"~p"+i,null,0,{del:true}))}});
+ Object.keys(S.sets||{}).forEach(function(n){if(!D.sets[n]){for(var i=0;i<(S.sets[n].n||1);i++)W.push(FB2.wDoc("set",FB2.did(n)+(i?"~p"+i:""),null,0,{del:true}));stat.del++}});
+ var cols={};Object.keys(D.cols).concat(Object.keys(S.cols||{})).forEach(function(c){cols[c]=1});
+ Object.keys(cols).forEach(function(c){var L=D.cols[c]||[],old=(S.cols||{})[c]||{},now={},nc={};var prev=-Infinity,up=0,del=0;
+  /* ترتيب: نمشي بالتسلسل، والقديم يبقى بترتيبه إذا ما زال متصاعد */
+  var olds=L.map(function(x){return old[x.id]?old[x.id].o:null});
+  for(var i=0;i<L.length;i++){var x=L[i],o=olds[i];if(o==null||o<=prev){var nx=null;for(var k=i+1;k<L.length;k++){if(olds[k]!=null&&olds[k]>prev){nx=olds[k];break}}o=nx==null?(prev==-Infinity?0:Math.floor(prev)+1):(prev==-Infinity?nx-1:(prev+nx)/2)}prev=o;
+   var js=JSON.stringify(x.j),h=FB2.hash(js);nc[x.id]={h:h,o:o};now[x.id]=1;if(!old[x.id]||old[x.id].h!=h||old[x.id].o!==o){if(js.length>900000)throw FB2.E("TOOBIG",c+"/"+x.id);W.push(FB2.wDoc(c,x.id,x.j,o));up++}}
+  Object.keys(old).forEach(function(id){if(!now[id]){W.push(FB2.wDoc(c,id,null,old[id].o,{del:true}));del++}});
+  var n0=Object.keys(old).length,mv=!D.cols[c]&&(c.indexOf("a_")==0?(D.sets.a_main||{})[c.slice(2)]:D.sets["k_"+c.slice(2)]),moved=Array.isArray(mv)&&mv.length>0;/* القائمة صغرت ورجعت للإعدادات: مو نقص */
+  if(n0>20&&del>n0*0.2&&!force)throw FB2.E("SUSPECT",c+": "+del+" / "+n0);
+  nS.cols[c]=nc;stat.up+=up;stat.del+=del;if(up||del)stat.cols[c]=[up,del]});
+ return{W:W,S:nS,stat:stat}};
+/* حالة السحابة الحالية (لأول مرة): نقرا الوثائق ونحسب بصماتها */
+FB2.mirrorBase=async function(){var cl=await FB2.clock(),S={cols:{},sets:{}};
+ for(var c of Object.keys(cl)){var q=await FB2.pullCol(c,null);if(c=="set"){var by={};q.docs.forEach(function(d){if(d.f.del)return;var m=d.id.match(/^(.*?)(~p(\d+))?$/);(by[m[1]]=by[m[1]]||{})[m[3]?+m[3]:0]=JSON.parse(d.f.j)});
+   Object.keys(by).forEach(function(k){var p=by[k],h0=p[0];if(!h0||h0.n==null)return;var s=h0.s;for(var i=1;i<h0.n;i++)s+=p[i]||"";S.sets[decodeURIComponent(k.replace(/~/g,"%"))]={h:FB2.hash(s),n:h0.n}})}
+  else{var m={};q.docs.forEach(function(d){if(!d.f.del)m[d.id]={h:FB2.hash(d.f.j),o:d.f.o}});S.cols[c]=m}}return S};
+/* ===== الخطوة 3: المزامنة بالاتجاهين (جهازين يكتبون) =====
+   لكل سجل نقارن 3 نسخ: آخر نسخة متفقين عليها (S) · اللي بالجهاز (L) · اللي بالسحابة (R)
+   - تغيّر بجهة وحدة ← ناخذ تغييرها · تغيّر بالجهتين بنفس الشي ← تمام
+   - تغيّر بالجهتين بشي مختلف ← نسخة السحابة تفوز (اللي وصل أول) وننسجل «تعارض» — ماكو شي ينمسح بالسكوت */
+FB2.sEq=function(a,b){return JSON.stringify(a)===JSON.stringify(b)};
+FB2.kOf=function(L){if(!L.length)return null;var x=L[0];if(!x||typeof x!="object"||Array.isArray(x))return null;var k=x.id!=null?"id":x.c!=null&&x.n!=null?"c":x.no!=null?"no":null;if(!k)return null;for(var i=0;i<L.length;i++)if(!L[i]||typeof L[i]!="object"||L[i][k]==null)return null;return k};
+FB2.item3=function(b,l,r,path,cf){var eq=FB2.sEq;if(eq(l,b))return r;if(eq(r,b))return l;if(eq(l,r))return l;if(l===undefined)return r;if(r===undefined)return l;cf.push({p:path,l:l,bn:b===undefined});return r};
+FB2.merge3=function(B,L,R,path,cf){var eq=FB2.sEq;if(eq(L,B))return R;if(eq(R,B))return L;if(eq(L,R))return L;
+ if(typeof L=="number"&&typeof R=="number")return Math.max(L,R);/* عدّادات: الأكبر */
+ if(L===undefined)return R;if(R===undefined)return L;
+ if(Array.isArray(L)&&Array.isArray(R)){var Bx=Array.isArray(B)?B:[],k=FB2.kOf(L.concat(R,Bx));
+  if(k){var key=function(x){return String(x[k])},bm={},lm={},rm={},out=[],pos={};Bx.forEach(function(x){bm[key(x)]=x});L.forEach(function(x){lm[key(x)]=x});R.forEach(function(x){rm[key(x)]=x});
+   R.forEach(function(x){var id=key(x);if(id in pos)return;var v=FB2.item3(bm[id],lm[id],x,path+"/"+id,cf);pos[id]=1;if(v!==undefined)out.push(v)});
+   L.forEach(function(x,i){var id=key(x);if(id in pos)return;pos[id]=1;var v=FB2.item3(bm[id],x,undefined,path+"/"+id,cf);if(v===undefined)return;var at=i==0?0:out.length;for(var j=i-1;j>=0;j--){var pid=key(L[j]),q=-1;for(var t=0;t<out.length;t++)if(key(out[t])==pid){q=t;break}if(q>=0){at=q+1;break}}out.splice(at,0,v)});return out}
+  var prim=function(A){return A.every(function(x){return x===null||typeof x!="object"})};
+  if(prim(L)&&prim(R)&&prim(Bx)){var bs={},ls={},o2=[];Bx.forEach(function(x){bs[JSON.stringify(x)]=1});L.forEach(function(x){ls[JSON.stringify(x)]=1});
+   R.forEach(function(x){var s=JSON.stringify(x);if(bs[s]&&!ls[s])return;if(o2.some(function(y){return JSON.stringify(y)==s}))return;o2.push(x)});L.forEach(function(x){var s=JSON.stringify(x);if(!bs[s]&&!o2.some(function(y){return JSON.stringify(y)==s}))o2.push(x)});return o2}
+  cf.push({p:path,l:L});return R}
+ if(L&&R&&typeof L=="object"&&typeof R=="object"){var bb=B&&typeof B=="object"&&!Array.isArray(B)?B:{},o={};Object.keys(R).concat(Object.keys(L)).forEach(function(k2){if(Object.prototype.hasOwnProperty.call(o,k2))return;var v=FB2.merge3(bb[k2],L[k2],R[k2],path+"."+k2,cf);if(v!==undefined)o[k2]=v});return o}
+ cf.push({p:path,l:L});return R};
+/* data: نسخة الجهاز · S: آخر حالة متفقين عليها · R: اللي تغيّر بالسحابة · op.dirty: الجهاز تغيّر من آخر مزامنة */
+FB2.syncPlan=function(data,S,R,op){op=op||{};var D=FB2.toDocs(data),W=[],cf=[],nS={cols:{},sets:{},rt:S.rt||{}},ch=!!op.forceM,mc={},ms={},st={up:0,dn:0},newL={};S.cols=S.cols||{};S.sets=S.sets||{};R=R||{cols:{},sets:{}};R.cols=R.cols||{};R.sets=R.sets||{};
+ var cols={};[D.cols,S.cols,R.cols].forEach(function(o){Object.keys(o).forEach(function(c){if(c!="set")cols[c]=1})});
+ Object.keys(cols).forEach(function(c){var L=D.cols[c]||[],Bm=S.cols[c]||{},Rm=R.cols[c]||{},nm={},out={},lm={},nl=newL[c]={};
+  var olds=L.map(function(x){var b=Bm[x.id];return b&&!b.d?b.o:null}),prev=-Infinity;
+  for(var i=0;i<L.length;i++){var x=L[i],o=olds[i];if(o==null||o<=prev){var nx=null;for(var k=i+1;k<L.length;k++){if(olds[k]!=null&&olds[k]>prev){nx=olds[k];break}}o=nx==null?(prev==-Infinity?0:Math.floor(prev)+1):(prev==-Infinity?nx-1:(prev+nx)/2)}prev=o;
+   lm[x.id]={j:x.j,o:o,h:(op.dirty||Rm[x.id]||!Bm[x.id])?FB2.hash(JSON.stringify(x.j)):null}}
+  var ids={};[lm,Bm,Rm].forEach(function(m){Object.keys(m).forEach(function(id){ids[id]=1})});
+  Object.keys(ids).forEach(function(id){var b=Bm[id],bh=b&&!b.d?b.h:null,l=lm[id],lh=l?(l.h!=null?l.h:bh):null,r=Rm[id],rh=r?(r.del?null:FB2.hash(r.j)):bh;
+   var rCh=!!r&&rh!==bh,lCh=lh!==bh||(!!l&&!!b&&!b.d&&l.o!==b.o),ut0=r?r.ut:(b?b.ut:null),take="L";
+   if(rCh&&!lCh)take="R";else if(rCh&&lCh){take="R";if(lh!==rh)cf.push({c:c,id:id,l:l?l.j:null,bn:!b||!!b.d})}
+   if(take=="R"){if(!r.del){out[id]={o:r.o,j:JSON.parse(r.j)};if(!l||lh!==rh||l.o!==r.o)ch=true}else if(l)ch=true;nm[id]={h:rh,o:r.o,ut:r.ut,d:r.del?1:0};return}
+   if(l)out[id]={o:l.o,j:l.j};
+   if(lCh){W.push({w:FB2.wDoc(c,id,l?l.j:null,l?l.o:(b?b.o:0),Object.assign(l?{}:{del:true},ut0?{ut:ut0}:{isNew:true})),k:[c,id]});nm[id]={h:lh,o:l?l.o:(b?b.o:0),ut:null,d:l?0:1};if(l){st.up++;if(!b||b.d)nl[id]=1}else st.dn++}
+   else if(b||r)nm[id]={h:bh,o:b?b.o:r.o,ut:ut0,d:b?b.d:(r.del?1:0)}});
+  mc[c]=Object.keys(out).map(function(id){return{id:id,o:out[id].o,j:out[id].j}});nS.cols[c]=nm});
+ var sets={};[D.sets,S.sets,R.sets].forEach(function(o){Object.keys(o).forEach(function(n){sets[n]=1})});
+ function setW(n,v,ut0,oldN){var ws=FB2.setWrites(n,v);ws[0].currentDocument=ut0?{updateTime:ut0}:{exists:false};ws.forEach(function(w,i){W.push({w:w,k:i?null:["set",n]})});for(var i=ws.length;i<(oldN||1);i++)W.push({w:FB2.wDoc("set",FB2.did(n)+"~p"+i,null,0,{del:true}),k:null});return ws.length}
+ Object.keys(sets).forEach(function(n){var Lv=D.sets[n],ls=Lv===undefined?null:JSON.stringify(Lv),b=S.sets[n],bs=b?b.s:null,r=R.sets[n],rs=r?r.s:bs,rCh=!!r&&rs!==bs,lCh=ls!==bs,ut0=r?r.ut:(b?b.ut:null),oldN=r?r.n:(b?b.n:1),outv=Lv;
+  if(rCh&&!lCh){outv=rs==null?undefined:JSON.parse(rs);ch=true;nS.sets[n]={s:rs,ut:r.ut,n:r.n}}
+  else if(lCh&&!rCh){if(Lv===undefined){var hw=FB2.wDoc("set",FB2.did(n),null,0,{del:true});if(ut0)hw.currentDocument={updateTime:ut0};W.push({w:hw,k:["set",n]});for(var i=1;i<(oldN||1);i++)W.push({w:FB2.wDoc("set",FB2.did(n)+"~p"+i,null,0,{del:true}),k:null});nS.sets[n]={s:null,ut:null,n:0}}
+   else nS.sets[n]={s:ls,ut:null,n:setW(n,Lv,ut0,oldN)};st.up++}
+  else if(rCh&&lCh){if(ls===rs)nS.sets[n]={s:rs,ut:r.ut,n:r.n};else{var Bv=bs==null?undefined:JSON.parse(bs),Rv=rs==null?undefined:JSON.parse(rs),M=n=="k_afaq_n"?Math.max(+Lv||0,+Rv||0):FB2.merge3(Bv,Lv,Rv,n,cf),mS=M===undefined?null:JSON.stringify(M);outv=M;if(mS!==ls)ch=true;
+    if(mS!==rs&&M!==undefined){nS.sets[n]={s:mS,ut:null,n:setW(n,M,r.ut,r.n)};st.up++}else nS.sets[n]={s:rs,ut:r.ut,n:r.n}}}
+  else if(b)nS.sets[n]=b;
+  if(outv!==undefined)ms[n]=outv});
+ var moved={};Object.keys(cols).forEach(function(c){if(D.cols[c])return;var v=c.indexOf("a_")==0?(D.sets.a_main||{})[c.slice(2)]:c.indexOf("k_")==0?D.sets["k_"+c.slice(2)]:null;if(Array.isArray(v)&&v.length)moved[c]=v.length});
+ return{W:W,S:nS,M:ch?FB2.fromDocs({cols:mc,sets:ms}):null,cf:cf,st:st,newL:newL,moved:moved}};
+
+/* ===== المرحلة 3أ: ملفات التجهيز بقاعدة البيانات بدل GitHub =====
+   jobs/ ← gj · transfers/ ← gt · requests/ ← gr — نفس شكل ردود GitHub (sha = وكت آخر تعديل)، فبرنامج المدير وتطبيق المجهزين ما يتغير منطقهم
+   - كل جهاز يقرا meta/gclock (قراءة وحدة) ويسحب بس الملفات اللي تغيّرت
+   - الكتابة مشروطة بالنسخة (مثل sha بـGitHub): إذا جهاز ثاني عدّلها قبلك ← 409 ويعيد
+   - المسح = علامة «ممسوح» حتى توصل للأجهزة الثانية */
+FB2.GC={jobs:"gj",transfers:"gt",requests:"gr"};
+FB2.gh=(function(){var C={},ck=null,ckT=0;
+ function at(p){var m=String(p||"").match(/^([a-z]+)(?:\/([^/]+))?\/?$/);if(!m||!FB2.GC[m[1]])return null;return{dir:m[1],col:FB2.GC[m[1]],name:m[2]||""}}
+ function b64e(s){var u=new TextEncoder().encode(s),b="";for(var i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);return btoa(b)}
+ function b64d(b){var s=atob(String(b||"").replace(/\s/g,"")),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new TextDecoder().decode(u)}
+ function R(st,o){return{ok:st>=200&&st<300,status:st,json:async function(){return o},text:async function(){return JSON.stringify(o)}}}
+ function cache(col){return C[col]||(C[col]={rt:null,m:{}})}
+ async function gclock(force){if(!force&&ck&&Date.now()-ckT<2500)return ck;var d=await FB2.getDoc("meta","gclock");ck=(d&&d.f.c)||{};ckT=Date.now();return ck}
+ async function refresh(col){var c=cache(col),cl=await gclock();if(c.rt&&(!cl[col]||cl[col]<=c.rt))return c;var q=await FB2.pullCol(col,c.rt,!!c.rt);
+  q.docs.forEach(function(d){var n=d.f.n||decodeURIComponent(String(d.id).replace(/~/g,"%"));c.m[n]={sha:d.ut,del:!!d.f.del,j:d.f.j}});if(q.readTime)c.rt=q.readTime;return c}
+ function err(e){var code=e&&e.code;if(code=="OFFLINE")throw new TypeError("Failed to fetch");if(code=="FAILED_PRECONDITION"||code=="ALREADY_EXISTS"||code=="ABORTED")return R(409,{message:"conflict"});if(code=="PERMISSION_DENIED"||code=="UNAUTHENTICATED")return R(403,{message:code});if(code=="NOT_FOUND")return R(404,{});return R(500,{message:String(e&&e.message||e)})}
+ function wFile(col,name,j,del,pre){var w=FB2.wDoc(col,FB2.did(name),null,0,pre);w.update.fields.j={stringValue:del?"":j};w.update.fields.n={stringValue:name};w.update.fields.del={booleanValue:!!del};return w}
+ async function api(m,p,body){var a=at(p);if(!a)return null;
+  try{if(m=="GET"&&!a.name){var c=await refresh(a.col);return R(200,Object.keys(c.m).filter(function(n){return!c.m[n].del}).map(function(n){return{name:n,path:a.dir+"/"+n,sha:c.m[n].sha,type:"file"}}))}
+   if(m=="GET"){var d=await FB2.getDoc(a.col,FB2.did(a.name));if(!d||d.f.del)return R(404,{});cache(a.col).m[a.name]={sha:d.ut,del:false,j:d.f.j};return R(200,{name:a.name,path:p,sha:d.ut,content:b64e(d.f.j||"")})}
+   if(m=="PUT"){var j=b64d(body&&body.content);JSON.parse(j);var pre;if(body&&body.sha)pre={ut:body.sha};else{var e0=await FB2.getDoc(a.col,FB2.did(a.name));if(e0&&!e0.f.del)return R(422,{message:"sha wasn't supplied"});pre=e0?{ut:e0.ut}:{isNew:true}}
+    var r=await FB2.commit([wFile(a.col,a.name,j,false,pre)]),ut=(r&&r.writeResults&&r.writeResults[0]&&r.writeResults[0].updateTime)||(r&&r.commitTime);cache(a.col).m[a.name]={sha:ut,del:false,j:j};ck=null;return R(body&&body.sha?200:201,{content:{name:a.name,path:p,sha:ut}})}
+   if(m=="DELETE"){if(!body||!body.sha)return R(422,{});var r2=await FB2.commit([wFile(a.col,a.name,"",true,{ut:body.sha})]),ut2=(r2&&r2.writeResults&&r2.writeResults[0]&&r2.writeResults[0].updateTime)||null;cache(a.col).m[a.name]={sha:ut2,del:true,j:""};ck=null;return R(200,{})}
+   return R(405,{})}catch(e){return err(e)}}
+ /* للنقل (من GitHub وإله): كل الملفات بقسم */
+ async function all(dir){var col=FB2.GC[dir];var q=await FB2.pullCol(col,null);return q.docs.map(function(d){return{name:d.f.n,del:!!d.f.del,j:d.f.j,ut:d.ut}})}
+ return{at:at,api:api,all:all,wFile:wFile,b64e:b64e,b64d:b64d,reset:function(){C={};ck=null},_C:function(){return C}}})();
+
+/* v135 (المرحلة 3أ): فواتير المالك للتجهيز (jobs/) تنكتب بقاعدة البيانات بعد ما المدير ينقل التجهيز */
+FB2.X.tok=function(){return fbmTok()};
+var _gh135=gh;gh=function(m,p,body){if(CFG.fb&&CFG.fs&&FB2.gh.at(p)){FB2.X.env=CFG.env||"test";try{FB2.X.uid=fbmS().uid||""}catch(e){}return FB2.gh.api(m,p,body)}return _gh135.apply(this,arguments)};
+var _ownFbApply135=ownFbApply;ownFbApply=function(c){_ownFbApply135.apply(this,arguments);if(c){var nf=+c.fs||0,ne=c.env||"test";if(nf!=(+CFG.fs||0)||ne!=(CFG.env||"test")){CFG.fs=nf;CFG.env=ne;try{FB2.gh.reset()}catch(e){}}}try{var o=JSON.parse(localStorage.getItem("own_cfg")||"{}");o.fs=CFG.fs||0;o.env=CFG.env||"test";localStorage.setItem("own_cfg",JSON.stringify(o))}catch(e){}};
+(function(){try{var o=JSON.parse(localStorage.getItem("own_cfg")||"{}");if(o.fs){CFG.fs=o.fs;CFG.env=o.env||"test"}}catch(e){}})();
+var _ownFbChk135=ownFbChk;ownFbChk=async function(force){if(!CFG.fb)return;if(!force&&Date.now()-ownFbT<120000)return;var r=await _ownFbChk135.apply(this,arguments);return r};
+setInterval(async function(){if(!CFG.fb||document.hidden)return;try{var c=await fbmGet("/cfg/"+FBM.role);if(c&&((+c.fs||0)!=(+CFG.fs||0)||(c.env||"test")!=(CFG.env||"test")))ownFbApply(c)}catch(e){}},2*60000);
+
 if("serviceWorker" in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
 loadImgs();load();setInterval(function(){if(!document.hidden&&DATA&&!ED&&!VF)load()},60000);document.addEventListener("visibilitychange",function(){if(!document.hidden&&DATA)load()});
 </script>
