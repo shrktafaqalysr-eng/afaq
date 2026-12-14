@@ -295,7 +295,7 @@ var _render118=render;render=function(){var r=_render118.apply(this,arguments);t
    هذا الملف ما يعتمد على شاشات البرنامج: يحتاج بس دالة تعطيه رمز الدخول (FB2.tok) */
 var FB2=(function(){
  var P="projects/afaq-alyusr/databases/(default)/documents",BASE="https://firestore.googleapis.com/v1/",MAXW=400,CHUNK=700000;
- var X={env:"test",tok:null,uid:"",stats:{r:0,w:0,d:0}},GCOL={gj:1,gt:1,gr:1,gc:1,ge:1,gp:1,gm:1,gs:1};
+ var X={env:"test",tok:null,uid:"",stats:{r:0,w:0,d:0}},GCOL={gj:1,gt:1,gr:1,gc:1,ge:1,gp:1,gm:1,gs:1,os:1,ow:1};
  function root(){return P+"/env/"+X.env}
  function sleep(ms){return new Promise(function(o){setTimeout(o,ms)})}
  /* ---- قيم Firestore ---- */
@@ -469,9 +469,9 @@ FB2.syncPlan=function(data,S,R,op){op=op||{};var D=FB2.toDocs(data),W=[],cf=[],n
    - كل جهاز يقرا meta/gclock (قراءة وحدة) ويسحب بس الملفات اللي تغيّرت
    - الكتابة مشروطة بالنسخة (مثل sha بـGitHub): إذا جهاز ثاني عدّلها قبلك ← 409 ويعيد
    - المسح = علامة «ممسوح» حتى توصل للأجهزة الثانية */
-FB2.GC1={jobs:"gj",transfers:"gt",requests:"gr"};FB2.GC2={cash:"gc",exp:"ge",people:"gp",meta:"gm",sales:"gs"};FB2.GC=Object.assign({},FB2.GC1);FB2.ghLvN=1;
-/* 1 = 3أ (التجهيز) · 2 = 3ب (+القبض والصرف والمجهزين والإعدادات ومبيعات المحل) */
-FB2.ghLv=function(n){n=+n||0;n=n>=2?2:1;if(n!=FB2.ghLvN){FB2.ghLvN=n;FB2.GC=Object.assign({},FB2.GC1,n>=2?FB2.GC2:{});try{FB2.gh.reset()}catch(e){}}return n};
+FB2.GC1={jobs:"gj",transfers:"gt",requests:"gr"};FB2.GC2={cash:"gc",exp:"ge",people:"gp",meta:"gm",sales:"gs"};FB2.GC3={owner:"os",own:"ow"};FB2.GC=Object.assign({},FB2.GC1);FB2.ghLvN=1;
+/* 1 = 3أ (التجهيز) · 2 = 3ب (+القبض والصرف والمجهزين والإعدادات ومبيعات المحل) · 3 = 3ج (+أرقام المالك وشغله) */
+FB2.ghLv=function(n){n=+n||0;n=n>=3?3:n>=2?2:1;if(n!=FB2.ghLvN){FB2.ghLvN=n;FB2.GC=Object.assign({},FB2.GC1,n>=2?FB2.GC2:{},n>=3?FB2.GC3:{});try{FB2.gh.reset()}catch(e){}}return n};
 FB2.gh=(function(){var C={},ck=null,ckT=0;
  function at(p){var m=String(p||"").match(/^([a-z]+)(?:\/(.+?))?\/?$/);if(!m||!FB2.GC[m[1]])return null;var nm=m[2]||"";if(/(^|\/)\.\.?(\/|$)|\/\//.test(nm))return null;return{dir:m[1],col:FB2.GC[m[1]],name:nm,file:/\.[a-z0-9]+$/i.test(nm)}}
  function b64e(s){var u=new TextEncoder().encode(s),b="";for(var i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);return btoa(b)}
@@ -493,8 +493,8 @@ FB2.gh=(function(){var C={},ck=null,ckT=0;
    if(m=="DELETE"){if(!body||!body.sha)return R(422,{});var r2=await FB2.commit([wFile(a.col,a.name,"",true,{ut:body.sha})]),ut2=(r2&&r2.writeResults&&r2.writeResults[0]&&r2.writeResults[0].updateTime)||null;cache(a.col).m[a.name]={sha:ut2,del:true,j:""};ck=null;return R(200,{})}
    return R(405,{})}catch(e){var rr=err(e);if(rr.status==409){ck=null;ckT=0}return rr}}
  /* للنقل (من GitHub وإله): كل الملفات بقسم */
- async function all(dir){var col=FB2.GC1[dir]||FB2.GC2[dir];var q=await FB2.pullCol(col,null);return q.docs.map(function(d){return{name:d.f.n,del:!!d.f.del,j:d.f.j,ut:d.ut}})}
- return{at:at,api:api,all:all,col:function(d){return FB2.GC1[d]||FB2.GC2[d]},wFile:wFile,b64e:b64e,b64d:b64d,reset:function(){C={};ck=null},_C:function(){return C}}})();
+ async function all(dir){var col=FB2.GC1[dir]||FB2.GC2[dir]||FB2.GC3[dir];var q=await FB2.pullCol(col,null);return q.docs.map(function(d){return{name:d.f.n,del:!!d.f.del,j:d.f.j,ut:d.ut}})}
+ return{at:at,api:api,all:all,col:function(d){return FB2.GC1[d]||FB2.GC2[d]||FB2.GC3[d]},wFile:wFile,b64e:b64e,b64d:b64d,reset:function(){C={};ck=null},_C:function(){return C}}})();
 
 /* v135 (المرحلة 3أ): فواتير المالك للتجهيز (jobs/) تنكتب بقاعدة البيانات بعد ما المدير ينقل التجهيز */
 FB2.X.tok=function(){return fbmTok()};
@@ -503,6 +503,10 @@ var _ownFbApply135=ownFbApply;ownFbApply=function(c){_ownFbApply135.apply(this,a
 (function(){try{var o=JSON.parse(localStorage.getItem("own_cfg")||"{}");if(o.fs){CFG.fs=o.fs;CFG.env=o.env||"test"}}catch(e){}})();
 var _ownFbChk135=ownFbChk;ownFbChk=async function(force){if(!CFG.fb)return;if(!force&&Date.now()-ownFbT<120000)return;var r=await _ownFbChk135.apply(this,arguments);return r};
 setInterval(async function(){if(!CFG.fb||document.hidden)return;try{var c=await fbmGet("/cfg/"+FBM.role);if(c&&((+c.fs||0)!=(+CFG.fs||0)||(c.env||"test")!=(CFG.env||"test")))ownFbApply(c)}catch(e){}},2*60000);
+/* v137 (المرحلة 3ج): الأرقام تنقرا من قاعدة البيانات — وتتحدث كل 30 ثانية */
+var _fetchSnap137=fetchSnap;fetchSnap=async function(){if(CFG.fb&&(+CFG.fs||0)>=3){FB2.ghLv(+CFG.fs);FB2.X.env=CFG.env||"test";try{FB2.X.uid=fbmS().uid||""}catch(e){}
+ var r=await FB2.gh.api("GET","owner/snap.json");if(r.status==404)return null;if(!r.ok)throw r.status;var j=await r.json();return JSON.parse(FB2.gh.b64d(j.content))}return _fetchSnap137.apply(this,arguments)};
+setInterval(function(){if((+CFG.fs||0)>=3&&!document.hidden&&typeof DATA!="undefined"&&DATA)load()},30000);
 
 if("serviceWorker" in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
 loadImgs();load();setInterval(function(){if(!document.hidden&&DATA&&!ED&&!VF)load()},60000);document.addEventListener("visibilitychange",function(){if(!document.hidden&&DATA)load()});
