@@ -506,7 +506,83 @@ setInterval(async function(){if(!CFG.fb||document.hidden)return;try{var c=await 
 /* v137 (المرحلة 3ج): الأرقام تنقرا من قاعدة البيانات — وتتحدث كل 30 ثانية */
 var _fetchSnap137=fetchSnap;fetchSnap=async function(){if(CFG.fb&&(+CFG.fs||0)>=3){FB2.ghLv(+CFG.fs);FB2.X.env=CFG.env||"test";try{FB2.X.uid=fbmS().uid||""}catch(e){}
  var r=await FB2.gh.api("GET","owner/snap.json");if(r.status==404)return null;if(!r.ok)throw r.status;var j=await r.json();return JSON.parse(FB2.gh.b64d(j.content))}return _fetchSnap137.apply(this,arguments)};
-setInterval(function(){if((+CFG.fs||0)>=3&&!document.hidden&&typeof DATA!="undefined"&&DATA)load()},30000);
+/* v138: التحديث السريع صار بـ owner_x.js (كل 10 ثواني، وما يقاطع الكتابة) */
+
+/* v138 تطبيق المالك:
+   - كشف حساب لأي زبون/مورد (آخر 6 أشهر) + واتساب + طباعة
+   - فواتير التاب (مشاهدة بس) مع ◀ ▶ بين فاتورة وفاتورة
+   - التحديث كل 10 ثواني لما الأرقام بقاعدة البيانات (وما يقاطع الكتابة)
+   - زر «→» + زر رجوع التلفون يرجع للصفحة اللي قبلها
+   - شاشة «بعد ما انرفعت الأرقام» بيها زر دخول بحساب */
+var OX={st:"",cur:"I",iv:-1,ivq:"",stq:""};
+NV.splice(2,0,["inv","🧾","الفواتير"]);
+var OX_IT={sale:"بيع",sret:"مرتجع بيع",pur:"شراء",pret:"مرتجع شراء"};
+function oxSt(n){return (DATA.sl||[]).filter(function(x){return x.n==n})[0]||null}
+function oxGoSt(n){OX.st=n;var x=oxSt(n);OX.cur=x&&!x.I&&x.U?"U":"I";go("st")}
+function oxGoIv(i){OX.iv=i;go("iv")}
+/* الديون: الاسم يفتح الكشف */
+vCus=function(){var q=CUQ.trim(),C=DATA.cu.filter(function(c){return c[1]!="s"&&c[2]>0}).sort(function(a,b){return b[2]-a[2]}),S=DATA.cu.filter(function(c){return c[1]=="s"&&c[2]<0}).sort(function(a,b){return a[2]-b[2]}),t=0,ts=0;C.forEach(function(c){t+=c[2]});S.forEach(function(c){ts+=-c[2]});
+ var f=function(L){return L.filter(function(c){return !q||c[0].indexOf(q)>=0})},has=function(n){return !!oxSt(n)};
+ var row=function(c,neg){return '<div class="oxr" style="display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--ln);cursor:pointer" data-n="'+E(c[0])+'" onclick="oxGoSt(this.dataset.n)"><span>'+E(c[0])+(c[4]?'<br><span class="mu">'+E(c[4])+'</span>':'')+'</span><b'+(neg?' class="neg"':'')+'>'+F(neg?-c[2]:c[2])+(c[3]?' <small class="mu">+ $'+F(c[3])+'</small>':'')+(has(c[0])?' <small style="color:var(--gd,#b8892b)">📄</small>':'')+'</b></div>'};
+ var others=q?(DATA.sl||[]).filter(function(x){return x.n.indexOf(q)>=0&&!DATA.cu.some(function(c){return c[0]==x.n&&(c[2]||c[3])})}).slice(0,20):[];
+ return '<div class="kpi"><div class="k"><small>لينا على الزبائن</small><b class="pos">'+F(t)+'</b><i>'+C.length+' زبون</i></div><div class="k"><small>علينا للموردين</small><b class="neg">'+F(ts)+'</b><i>'+S.length+' مورد</i></div></div>'+
+  '<input type="text" placeholder="🔍 دوّر على اسم — اضغط عليه يطلع كشف حسابه" value="'+E(CUQ)+'" oninput="CUQ=this.value;render(1)">'+
+  '<div class="card"><b>الزبائن (لينا عليهم)</b>'+(f(C).map(function(c){return row(c,0)}).join("")||'<div class="mu" style="padding:8px 0">ماكو</div>')+'</div>'+
+  (S.length?'<div class="card"><b>الموردين (علينا إلهم)</b>'+f(S).map(function(c){return row(c,1)}).join("")+'</div>':'')+
+  (others.length?'<div class="card"><b>أسماء ثانية (رصيدها صفر)</b>'+others.map(function(x){return row([x.n,x.k,0,0,x.ph],0)}).join("")+'</div>':'')};
+/* كشف الحساب */
+function oxStRows(){var x=oxSt(OX.st),z=x&&x[OX.cur];if(!z)return null;var b=z[0],R=z[1].map(function(r){b+=r[2]-r[3];return {d:r[0],t:r[1],dr:r[2],cr:r[3],b:b}});return {x:x,open:z[0],R:R,end:b}}
+function oxBT(v){return v>0?F(v)+' <small class="mu">عليه</small>':v<0?F(-v)+' <small class="mu">له</small>':'0'}
+function vSt(){var S=oxStRows(),cu=OX.cur=="U"?"$":"",x=oxSt(OX.st);
+ var h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">📄 كشف حساب: '+E(OX.st)+'</b><button class="btn g" style="width:auto;padding:6px 12px" onclick="history.back()">→ رجوع</button></div>'+
+  '<div class="mu" style="margin-top:4px">من '+E(DATA.sf||"")+' لهسه · مشاهدة بس</div>'+
+  (x&&x.I&&x.U?'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn'+(OX.cur=="I"?'':' g')+'" onclick="OX.cur=\'I\';render()">دينار</button><button class="btn'+(OX.cur=="U"?'':' g')+'" onclick="OX.cur=\'U\';render()">دولار</button></div>':'')+'</div>';
+ if(!S)return h+'<div class="empty">ماكو حركات لهذا الاسم بآخر 6 أشهر</div>';
+ var td=0,tk=0;h+='<div class="card" style="overflow-x:auto"><table><tr><th>التاريخ</th><th>البيان</th><th>عليه</th><th>له</th><th>الرصيد</th></tr><tr><td>'+E(DATA.sf||"")+'</td><td>رصيد سابق</td><td></td><td></td><td>'+oxBT(S.open)+'</td></tr>'+
+  S.R.map(function(r){td+=r.dr;tk+=r.cr;return '<tr><td style="white-space:nowrap">'+E(r.d)+'</td><td style="text-align:right">'+E(r.t)+'</td><td>'+(r.dr?cu+F(r.dr):'')+'</td><td>'+(r.cr?cu+F(r.cr):'')+'</td><td style="white-space:nowrap">'+oxBT(r.b)+'</td></tr>'}).join("")+
+  '<tr><th colspan="2">المجموع</th><th>'+cu+F(td)+'</th><th>'+cu+F(tk)+'</th><th>'+oxBT(S.end)+'</th></tr></table></div>';
+ h+='<div style="display:flex;gap:8px"><button class="btn" style="flex:1;background:#1e7e34" onclick="oxStWa()">📤 واتساب</button><button class="btn g" style="flex:1" onclick="oxStPrint()">🖨 طباعة</button></div>';return h}
+function oxWaNum(p){p=String(p||"").replace(/[^\d]/g,"");if(/^0/.test(p))p="964"+p.slice(1);return p}
+function oxStMsg(){var S=oxStRows();if(!S)return "";var cu=OX.cur=="U"?" $":"",s="السيد/ة "+OX.st+" المحترم\nكشف حسابكم لدى "+(DATA.co||"")+" من "+(DATA.sf||"")+"\n";
+ s+="رصيد سابق: "+F(S.open)+cu+"\n";var R=S.R.slice(-25);if(S.R.length>25)s="(آخر 25 حركة)\n"+s;R.forEach(function(r){s+=r.d+" | "+r.t+" | "+(r.dr?"عليه "+F(r.dr):"له "+F(r.cr))+cu+"\n"});
+ return s+"\nالرصيد: "+(S.end>0?F(S.end)+cu+" عليكم":S.end<0?F(-S.end)+cu+" لكم":"صفر")+"\nشكراً لتعاملكم"}
+function oxStWa(){var x=oxSt(OX.st),t=oxStMsg();if(!t)return;var n=oxWaNum(x&&x.ph);var a=document.createElement("a");a.href="https://wa.me/"+(n||"")+"?text="+encodeURIComponent(t);a.target="_blank";document.body.appendChild(a);a.click();a.remove()}
+function oxPrint(html){var p=$("prt");if(!p){p=document.createElement("div");p.id="prt";document.body.appendChild(p)}p.innerHTML=html;document.body.classList.add("printing");setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove("printing")},500)},50)}
+function oxStPrint(){var S=oxStRows();if(!S)return;var cu=OX.cur=="U"?"$":"";
+ oxPrint('<div dir="rtl" style="font-family:system-ui;padding:10px"><h2 style="text-align:center;margin:0">'+E(DATA.co||"")+'</h2><h3 style="text-align:center">كشف حساب: '+E(OX.st)+'</h3><div style="text-align:center">من '+E(DATA.sf||"")+' إلى '+E(DATA.td||"")+'</div><table style="width:100%;border-collapse:collapse;margin-top:10px" border="1" cellpadding="4"><tr><th>التاريخ</th><th>البيان</th><th>عليه</th><th>له</th><th>الرصيد</th></tr><tr><td></td><td>رصيد سابق</td><td></td><td></td><td>'+F(S.open)+'</td></tr>'+
+  S.R.map(function(r){return '<tr><td>'+E(r.d)+'</td><td>'+E(r.t)+'</td><td>'+(r.dr?cu+F(r.dr):'')+'</td><td>'+(r.cr?cu+F(r.cr):'')+'</td><td>'+F(r.b)+'</td></tr>'}).join("")+'</table><h3>الرصيد: '+(S.end>0?cu+F(S.end)+' عليه':S.end<0?cu+F(-S.end)+' له':'صفر')+'</h3></div>')}
+/* فواتير التاب */
+function oxIvNet(v){return v[4]-v[5]}
+function oxIvL(){var q=OX.ivq.trim();return (DATA.iv||[]).map(function(v,i){return {v:v,i:i}}).filter(function(o){return !q||o.v[0].indexOf(q)>=0||o.v[3].indexOf(q)>=0})}
+function vInvL(){var L=oxIvL();
+ return '<div class="card"><b style="font-size:17px">🧾 فواتير برنامج المدير</b><div class="mu" style="margin-top:4px">آخر 60 يوم ('+(DATA.iv||[]).length+' فاتورة) · مشاهدة بس — التعديل من برنامج المدير</div></div>'+
+  '<input type="text" placeholder="🔍 رقم الفاتورة أو اسم الزبون" value="'+E(OX.ivq)+'" oninput="OX.ivq=this.value;render(1)">'+
+  '<div class="card">'+(L.slice(0,200).map(function(o){var v=o.v,rt=v[2]!="sale";return '<div style="display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--ln);cursor:pointer" onclick="oxGoIv('+o.i+')"><span><b>'+E(v[0])+'</b> <span class="mu">'+E(v[1])+'</span>'+(rt?' <small style="color:#c0392b">'+E(OX_IT[v[2]]||v[2])+'</small>':'')+'<br>'+E(v[3]||"نقدي")+'</span><b'+(rt?' class="neg"':'')+'>'+F(oxIvNet(v))+'</b></div>'}).join("")||'<div class="mu" style="padding:8px 0">ماكو</div>')+(L.length>200?'<div class="mu" style="padding:8px 0">دوّر برقم أو اسم حتى تشوف الباقي</div>':'')+'</div>'}
+function vIv(){var A=DATA.iv||[],v=A[OX.iv];if(!v)return vInvL();var net=oxIvNet(v),cr=v[8];
+ var nav='<div style="display:flex;gap:6px;align-items:center"><button class="btn g" style="flex:1" '+(OX.iv<A.length-1?'onclick="oxIvMove(1)"':'disabled style="opacity:.4"')+'>◀ السابقة</button><button class="btn g" style="flex:0 0 auto;width:auto;padding:6px 12px" onclick="go(\'inv\')">☰</button><button class="btn g" style="flex:1" '+(OX.iv>0?'onclick="oxIvMove(-1)"':'disabled style="opacity:.4"')+'>التالية ▶</button></div>';
+ return nav+'<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:18px">فاتورة '+E(OX_IT[v[2]]||v[2])+' رقم '+E(v[0])+'</b><span class="mu">'+E(v[1])+'</span></div>'+
+  '<div style="margin-top:6px">الزبون: <b>'+E(v[3]||"نقدي")+'</b>'+(v[7]?' · 🏬 '+E(v[7]):'')+(v[10]?' · 🏪 محل':'')+'</div>'+
+  '<table style="margin-top:8px"><tr><th>المادة</th><th>العدد</th><th>المبلغ</th></tr>'+v[6].map(function(x){return '<tr><td style="text-align:right">'+E(x[0])+'</td><td>'+Q(x[1])+' '+E(x[2])+'</td><td>'+F(x[3])+'</td></tr>'}).join("")+'</table>'+
+  '<div style="margin-top:8px;line-height:1.9">المجموع: <b>'+F(v[4])+'</b>'+(v[5]?'<br>الخصم: <b>'+F(v[5])+'</b>':'')+'<br>الصافي: <b style="font-size:18px">'+F(net)+'</b>'+(v[2]=="sale"?'<br>'+(cr>0?(cr>=net?'💳 آجل (على الحساب)':'💵 نقدي '+F(net-cr)+' + 💳 آجل '+F(cr)):'💵 نقدي'):'')+'</div>'+
+  (v[9]?'<div class="mu" style="margin-top:6px">📝 '+E(v[9])+'</div>':'')+'<div class="mu" style="margin-top:8px;font-size:12px">🔒 مشاهدة بس — التعديل من برنامج المدير</div></div>'+nav}
+function oxIvMove(d){var n=OX.iv+d;if(n<0||n>=(DATA.iv||[]).length)return;OX.iv=n;oxBk.rep=1;render();window.scrollTo(0,0)}
+var _vHomeX=vHome;vHome=function(){if(V=="st")return vSt();if(V=="inv")return vInvL();if(V=="iv")return vIv();return _vHomeX.apply(this,arguments)};
+/* الرجوع */
+var oxBk={busy:0,last:null,i:0,rep:0};
+function oxBkKey(){return {V:V,st:V=="st"?OX.st:"",iv:V=="iv"?OX.iv:-1,e:(typeof ED!="undefined"&&ED)?1:0}}
+function oxBkPush(){if(oxBk.busy)return;var k=JSON.stringify(oxBkKey());if(k===oxBk.last){oxBk.rep=0;return}var first=oxBk.last==null;oxBk.last=k;
+ try{if(first||oxBk.rep)history.replaceState({oxbk:k,i:oxBk.i},"");else{oxBk.i++;history.pushState({oxbk:k,i:oxBk.i},"")}}catch(e){}oxBk.rep=0;oxBkUI()}
+function oxBkUI(){var b=$("oxbk");if(b)b.style.display=oxBk.i>0&&V!="home"?"":"none"}
+window.addEventListener("popstate",function(e){var st=e.state;if(!st||!st.oxbk)return;var k=JSON.parse(st.oxbk);
+ if(typeof ED!="undefined"&&ED&&!k.e){if(!confirm("تطلع من الفاتورة بدون حفظ؟")){try{history.pushState({oxbk:oxBk.last,i:oxBk.i},"")}catch(x){}return}}
+ oxBk.busy=1;try{if(k.V!="work"||!k.e){if(typeof ED!="undefined"){ED=null;VF=null}}V=k.V;if(k.st)OX.st=k.st;if(k.iv>=0)OX.iv=k.iv;oxBk.last=st.oxbk;oxBk.i=st.i||0;render();window.scrollTo(0,0)}catch(x){}oxBk.busy=0;oxBkUI()});
+var _renderX=render;render=function(){var r=_renderX.apply(this,arguments);try{oxBkPush()}catch(e){}return r};
+(function(){try{var h=document.querySelector("header .r");if(h&&!$("oxbk"))h.insertAdjacentHTML("afterbegin",'<button id="oxbk" onclick="history.back()" aria-label="رجوع" style="display:none">→</button>')}catch(e){}})();
+/* شاشة «بعد ما انرفعت الأرقام»: زر دخول بحساب */
+var _loadX=load;load=function(manual){var p=_loadX.apply(this,arguments);Promise.resolve(p).then(function(){try{var m=$("m");if(m&&!DATA&&/بعد ما انرفعت الأرقام/.test(m.textContent)&&!CFG.fb&&!$("oxlg"))m.insertAdjacentHTML("beforeend",'<div class="card" id="oxlg" style="text-align:center"><div class="mu" style="margin-bottom:8px">إذا المدير نقل الأرقام لقاعدة البيانات، لازم تدخل بحسابك:</div><button class="btn" style="width:100%" onclick="ownFbBox()">🔐 دخول بحسابك</button></div>')}catch(e){}});return p};
+/* التحديث السريع: كل 10 ثواني — بس إذا الأرقام تغيّرت، وما يقاطع الكتابة */
+var oxPollB=0;setInterval(async function(){if(oxPollB||document.hidden||!DATA||BUSY||!CFG.fb||(+CFG.fs||0)<3)return;if(typeof ED!="undefined"&&(ED||VF))return;var a=document.activeElement;if(a&&a.tagName=="INPUT"&&a.value)return;
+ oxPollB=1;try{var s=await fetchSnap();if(s&&s.at&&SNAP&&s.at!=SNAP.at)await load()}catch(e){}oxPollB=0},10000);
 
 if("serviceWorker" in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
 loadImgs();load();setInterval(function(){if(!document.hidden&&DATA&&!ED&&!VF)load()},60000);document.addEventListener("visibilitychange",function(){if(!document.hidden&&DATA)load()});
