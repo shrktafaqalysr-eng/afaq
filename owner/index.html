@@ -583,6 +583,15 @@ var _loadX=load;load=function(manual){var p=_loadX.apply(this,arguments);Promise
 /* التحديث السريع: كل 10 ثواني — بس إذا الأرقام تغيّرت، وما يقاطع الكتابة */
 var oxPollB=0;setInterval(async function(){if(oxPollB||document.hidden||!DATA||BUSY||!CFG.fb||(+CFG.fs||0)<3)return;if(typeof ED!="undefined"&&(ED||VF))return;var a=document.activeElement;if(a&&a.tagName=="INPUT"&&a.value)return;
  oxPollB=1;try{var s=await fetchSnap();if(s&&s.at&&SNAP&&s.at!=SNAP.at)await load()}catch(e){}oxPollB=0},10000);
+/* v139: 📜 سجل التعديلات (آخر 30 يوم) */
+function vLg(){var L=(DATA.lg||[]).slice().reverse(),q=(OX.lgq||"").trim();if(q)L=L.filter(function(x){return (x[2]+" "+x[4].join(" ")).indexOf(q)>=0});
+ var t=function(ms){var d=new Date(ms);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)};
+ return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">📜 سجل التعديلات</b><button class="btn g" style="width:auto;padding:6px 12px" onclick="history.back()">→ رجوع</button></div><div class="mu" style="margin-top:4px">آخر 30 يوم · كل تعديل أو حذف بالفواتير والسندات والزبائن ببرنامج المدير</div></div>'+
+  '<input type="text" placeholder="🔍 رقم فاتورة أو اسم" value="'+E(OX.lgq||"")+'" oninput="OX.lgq=this.value;render(1)">'+
+  (L.length?L.slice(0,200).map(function(x){var del=x[1]=="del";return '<div class="card" style="border-inline-start:4px solid '+(del?'#c0392b':'#c9a24b')+'"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+(del?'🗑 ':'✏️ ')+E(x[2])+'</b><span class="mu" style="font-size:12.5px">'+E(t(x[0]))+' · '+E(x[3])+'</span></div><div style="font-size:13.5px;line-height:1.8;margin-top:4px">'+x[4].map(function(l){return '<div>'+E(l)+'</div>'}).join("")+'</div></div>'}).join(""):'<div class="empty">ماكو تعديلات بآخر 30 يوم 👌</div>')}
+var _vHomeX139=vHome;vHome=function(){if(V=="lg")return vLg();var h=_vHomeX139.apply(this,arguments);if(V=="st"||V=="inv"||V=="iv")return h;
+ var L=DATA.lg||[],td=new Date(),d0=new Date(td.getFullYear(),td.getMonth(),td.getDate()).getTime(),nt=L.filter(function(x){return x[0]>=d0}).length;
+ return h+'<div class="card" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center" onclick="go(\'lg\')"><span><b>📜 سجل التعديلات</b><br><span class="mu">آخر 30 يوم: '+L.length+' تعديل'+(nt?' · اليوم '+nt:'')+'</span></span><b style="font-size:20px">‹</b></div>'};
 
 if("serviceWorker" in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
 loadImgs();load();setInterval(function(){if(!document.hidden&&DATA&&!ED&&!VF)load()},60000);document.addEventListener("visibilitychange",function(){if(!document.hidden&&DATA)load()});
