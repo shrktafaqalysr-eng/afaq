@@ -595,6 +595,11 @@ function vLg(){var L=(DATA.lg||[]).slice().reverse(),q=(OX.lgq||"").trim();if(q)
 var _vHomeX139=vHome;vHome=function(){if(V=="lg")return vLg();var h=_vHomeX139.apply(this,arguments);if(V=="st"||V=="inv"||V=="iv")return h;
  var L=DATA.lg||[],td=new Date(),d0=new Date(td.getFullYear(),td.getMonth(),td.getDate()).getTime(),nt=L.filter(function(x){return x[0]>=d0}).length;
  return h+'<div class="card" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center" onclick="go(\'lg\')"><span><b>📜 سجل التعديلات</b><br><span class="mu">آخر 30 يوم: '+L.length+' تعديل'+(nt?' · اليوم '+nt:'')+'</span></span><b style="font-size:20px">‹</b></div>'};
+/* v143: فواتير وكشوفات الدولار */
+(function(){var oF=F;F=function(n){n=+n||0;if(Math.abs(n-Math.round(n))>=0.005){n=Math.round(n*100)/100;return (n<0?"-":"")+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}return oF(n)}})();
+oxGoSt=function(n){OX.st=n;var x=oxSt(n);OX.cur=x&&x.U&&(x.ud||!x.I)?"U":"I";go("st")};
+(function(){var o=vIv;vIv=function(){var v=(DATA.iv||[])[OX.iv];if(!v||v[12]!="USD")return o.apply(this,arguments);var oF=F;F=function(n){return oF(n)+" $"};try{return o.apply(this,arguments).replace("</b><span class=\"mu\">"," · 💵 دولار</b><span class=\"mu\">")}finally{F=oF}}})();
+(function(){try{var t=vInvL.toString(),a="F(oxIvNet(v))";if(t.split(a).length==2)vInvL=(0,eval)("("+t.replace(a,"F(oxIvNet(v))+(v[12]==\"USD\"?\" $\":\"\")")+")")}catch(e){}})();
 
 if("serviceWorker" in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
 loadImgs();load();setInterval(function(){if(!document.hidden&&DATA&&!ED&&!VF)load()},60000);document.addEventListener("visibilitychange",function(){if(!document.hidden&&DATA)load()});
