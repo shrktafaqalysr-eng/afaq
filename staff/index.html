@@ -512,7 +512,7 @@ vSInv=function(){var S=SI,ro=S.ro,dis=ro?" disabled":"",T=siTot(),cn=S.cn.trim()
  h+='<div class="card" style="padding:0;overflow:hidden"><div style="display:grid;grid-template-columns:minmax(0,1fr) 62px 84px 82px;gap:4px;padding:8px 10px;background:#17140d;color:#e6c274;font-size:13px;font-weight:700"><span>المادة</span><span style="text-align:center">العدد</span><span style="text-align:center">السعر</span><span style="text-align:left">المبلغ</span></div>';
  S.rows.forEach(function(r,i){var p=PRM[r.id]||{n:"(محذوفة)",u:""},a=Math.round((parseFloat(r.c)||0)*(parseFloat(r.pr)||0)),cu=r.un=="c",have=p.k?((p.s||{}).k||0):shStk(p,r.w),low=(parseFloat(r.c)||0)*(cu?(p.ctn||1):1)>have&&S.it!="sret",oth=r.w!=CFG.wh;
   h+='<div style="border-top:1px solid var(--ln)"><div style="display:grid;grid-template-columns:minmax(0,1fr) 62px 84px 82px;gap:4px;align-items:center;padding:8px 10px"><span onclick="SIX=SIX=='+i+'?-1:'+i+';render()" style="cursor:pointer;font-size:14px;line-height:1.3">'+(p.k?"🧩 ":"")+E(p.n)+(cu?' <small style="color:var(--mu)">'+E(p.u2)+'</small>':'')+(oth?'<br><small style="color:#b8892b">'+E(shWhN(r.w))+'</small>':'')+(low?'<br><small style="color:#c0392b">⚠ الموجود '+nf(have)+'</small>':'')+' <small style="color:var(--mu)">⋯</small></span>'+
-   '<input type="number" inputmode="decimal" value="'+E(r.c)+'"'+dis+' style="margin:0;padding:6px 2px;text-align:center;font-size:17px;font-weight:700" oninput="SI.rows['+i+'].c=this.value;siRow2('+i+')"><input type="number" inputmode="decimal" value="'+E(r.pr)+'"'+dis+' style="margin:0;padding:6px 2px;text-align:center" oninput="SI.rows['+i+'].pr=this.value;siRow2('+i+')"><b id="sia'+i+'" style="text-align:left">'+nf(a)+'</b></div>';
+   '<input type="number" inputmode="decimal" value="'+E(r.c)+'"'+dis+' style="margin:0;padding:6px 2px;text-align:center;font-size:17px;font-weight:700" oninput="SI.rows['+i+'].c=this.value;siRow2('+i+')"><input type="number" inputmode="decimal" id="sip'+i+'" value="'+E(r.pr===""||r.pr==null?"":Math.round((parseFloat(r.pr)||0)*100)/100)+'"'+dis+' style="margin:0;padding:6px 2px;text-align:center" oninput="SI.rows['+i+'].pr=this.value;siRow2('+i+')"><input type="number" inputmode="decimal" id="sia'+i+'" value="'+(a||"")+'"'+dis+' style="margin:0;padding:6px 2px;text-align:left;font-weight:700" oninput="siSetT('+i+',this.value)"></div>';
   if(SIX==i&&!ro)h+='<div style="display:flex;gap:6px;align-items:center;padding:0 10px 10px;flex-wrap:wrap">'+(p.ctn&&p.u2?'<div style="display:flex;border:1px solid var(--ln);border-radius:10px;overflow:hidden;font-size:14px"><span onclick="siUnit('+i+',\'u\')" style="cursor:pointer;padding:6px 10px;'+(!cu?"background:#17140d;color:#e6c274":"")+'">'+E(p.u)+'</span><span onclick="siUnit('+i+',\'c\')" style="cursor:pointer;padding:6px 10px;'+(cu?"background:#17140d;color:#e6c274":"")+'">'+E(p.u2)+' ('+p.ctn+')</span></div>':'')+
    '<select style="flex:1;margin:0;min-width:120px" onchange="SI.rows['+i+'].w=this.value;render()">'+siWhOpts(r)+'</select><button class="btn g" style="flex:0 0 auto;padding:6px 12px;color:#c0392b;border-color:#c0392b" onclick="SI.rows.splice('+i+',1);SIX=-1;render()">🗑</button></div>'});
  if(!ro)h+='<div style="border-top:1px solid var(--ln);padding:8px 10px"><input id="siq" value="'+E(SQ)+'" placeholder="✏ اكتب اسم المادة…" style="margin:0;font-size:16px" oninput="SQ=this.value;var c=$(\'sires\');if(c)c.innerHTML=siRes()"><div id="sires">'+siRes()+'</div></div>';
@@ -530,7 +530,8 @@ vSInv=function(){var S=SI,ro=S.ro,dis=ro?" disabled":"",T=siTot(),cn=S.cn.trim()
  setTimeout(siUpd2,0);return h};
 function siPm(m){SI.pm=m;if(m=="c")SI.paid=String(siTot0().net);else if(m=="a")SI.paid="0";render();if(m=="p")setTimeout(function(){var e=$("sipd");if(e)e.focus()},50)}
 var siTot0=siTot;siTot=function(){if(SI&&SI.cn&&SI.cn.trim()){if(SI.pm=="c")SI.paid=String(siTot0().net);else if((SI.pm||"a")=="a")SI.paid="0"}return siTot0()};
-function siRow2(i){var r=SI.rows[i],a=Math.round((parseFloat(r.c)||0)*(parseFloat(r.pr)||0)),e=$("sia"+i);if(e)e.textContent=nf(a);siUpd2()}
+function siRow2(i){var r=SI.rows[i],a=Math.round((parseFloat(r.c)||0)*(parseFloat(r.pr)||0)),e=$("sia"+i);if(e&&document.activeElement!==e){if(e.tagName=="INPUT")e.value=a||"";else e.textContent=nf(a)}siUpd2()}
+function siSetT(i,v){var r=SI.rows[i],c=parseFloat(r.c)||0,t=parseFloat(v);if(!(c>0)||isNaN(t))return;r.pr=t/c;var e=$("sip"+i);if(e&&document.activeElement!==e)e.value=Math.round(r.pr*100)/100;siUpd2()}
 function siUpd2(){if(!SI)return;var T=siTot(),g=$("sitg");if(g)g.textContent=nf(T.net);var e=$("siaf");if(!e)return;var c=shCus(SI.cn.trim()),ob=c?c.b:0,sg=SI.it=="sret"?-1:1,af=SI.id?ob:ob+sg*T.rem;
  e.innerHTML='<span>'+(SI.id?"حسابه هسه":"الحساب بعدها")+'</span><b style="color:'+(af>0?"#c0392b":"#1e8449")+'">'+bTx(af)+'</b>'}
 siUpd=siUpd2;
@@ -589,7 +590,7 @@ function tRecvGo(id){var t=(T[id]||{}).data;if(!t)return;var rc={},bad=0;t.rows.
  TRC="";var n=Object.keys(rc).length;return tPut(id,function(f){if(f.status!="sent")return;f.status="recv";f.recvBy=CFG.name;f.recvAt=Date.now();if(n)f.rc=rc},n?"✅ تم الاستلام — انسجل فرق بـ"+n+" صنف عند المدير":"✅ تم الاستلام")}
 
 /* ===== رقم نسخة تطبيق المجهزين + يتحدث وحده إذا اكو نسخة أحدث ===== */
-var STF_VER="v139";
+var STF_VER="v141";
 function stfVN(v){return parseInt(String(v||"").replace(/\D/g,""))||0}
 var _render41=render;render=function(){var r=_render41.apply(this,arguments);try{var w=$("who");if(w&&w.textContent.indexOf(STF_VER)<0)w.insertAdjacentHTML("beforeend",' <small style="opacity:.7;font-size:11px">· '+STF_VER+'</small>')}catch(e){}return r};
 async function stfUpdChk(){try{var r=await fetch("./index.html?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;var t=await r.text(),v=(t.match(/STF_VER="([^"]+)"/)||[])[1];if(!v||stfVN(v)<=stfVN(STF_VER))return;
@@ -812,7 +813,7 @@ function vHome(){var hr=new Date().getHours(),gr=hr<12?"صباح الخير":"م
   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">'+
   (sh?a(ILL.cus,"زبائني","go(\'scus\')")+a(ILL.box(32),"التجهيز","go(\'jobs\')"):"")+
   (bx?a(ILL.cashin,"قبض","CMODE=\'rc\';go(\'cash\')")+a(ILL.exp,"مصروف","CMODE=\'exp\';go(\'cash\')"):"")+
-  a('<span style="width:32px;height:32px;display:inline-flex">'+ILL.truck(32)+'</span>',"طلب نقل","go(\'tr\');TV=\'new\';TQ={};render()")+(sh?"":a(ILL.req,"طلب تجهيز","go(\'req\')"))+
+  a('<span style="width:32px;height:32px;display:inline-flex">'+ILL.truck(32)+'</span>',"طلب نقل","go(\'tr\');TV=\'new\';TQ={};render()")+(sh?"":a(ILL.req,"طلب تجهيز","go(\'req\')")+a('<span style="font-size:30px;line-height:32px">📥</span>',"استلام بضاعة","RVV=\'new\';go(\'rcv\')"))+
   a(ILL.calc,"الحاسبة","tlCalc()")+a(ILL.note,"المفكرة","tlNotes()")+'</div></div>'}
 function vMore(){var b=function(ic,lb,sub,on){return '<button class="hm-a" style="width:100%;justify-content:flex-start;padding:0 16px;margin-bottom:10px;height:68px" onclick="'+on+'">'+ic+'<div style="text-align:right"><div>'+lb+'</div>'+(sub?'<div style="font-size:12px;color:var(--mu);font-weight:400">'+sub+'</div>':'')+'</div></button>'};
  return '<div style="font-size:21px;font-weight:800;margin:8px 2px 12px">المزيد</div>'+b(ILL.calc,"الحاسبة","حساب سريع وانسخ النتيجة","tlCalc()")+b(ILL.note,"المفكرة والتذكيرات","ملاحظاتك ويا جرس تنبيه","tlNotes()")+b(ILL.req,"طلب تجهيز","اطلب مواد من مستودع","go(\'req\')")+
@@ -1191,7 +1192,7 @@ var _vTrJob70=vTrJob;vTrJob=function(no){var x=J[no];if(!x)return _vTrJob70.appl
    هذا الملف ما يعتمد على شاشات البرنامج: يحتاج بس دالة تعطيه رمز الدخول (FB2.tok) */
 var FB2=(function(){
  var P="projects/afaq-alyusr/databases/(default)/documents",BASE="https://firestore.googleapis.com/v1/",MAXW=400,CHUNK=700000;
- var X={env:"test",tok:null,uid:"",stats:{r:0,w:0,d:0}},GCOL={gj:1,gt:1,gr:1,gc:1,ge:1,gp:1,gm:1,gs:1,os:1,ow:1};
+ var X={env:"test",tok:null,uid:"",stats:{r:0,w:0,d:0}},GCOL={gj:1,gt:1,gr:1,gc:1,ge:1,gp:1,gm:1,gs:1,os:1,ow:1,gv:1,gn:1};
  function root(){return P+"/env/"+X.env}
  function sleep(ms){return new Promise(function(o){setTimeout(o,ms)})}
  /* ---- قيم Firestore ---- */
@@ -1365,7 +1366,7 @@ FB2.syncPlan=function(data,S,R,op){op=op||{};var D=FB2.toDocs(data),W=[],cf=[],n
    - كل جهاز يقرا meta/gclock (قراءة وحدة) ويسحب بس الملفات اللي تغيّرت
    - الكتابة مشروطة بالنسخة (مثل sha بـGitHub): إذا جهاز ثاني عدّلها قبلك ← 409 ويعيد
    - المسح = علامة «ممسوح» حتى توصل للأجهزة الثانية */
-FB2.GC1={jobs:"gj",transfers:"gt",requests:"gr"};FB2.GC2={cash:"gc",exp:"ge",people:"gp",meta:"gm",sales:"gs"};FB2.GC3={owner:"os",own:"ow"};FB2.GC=Object.assign({},FB2.GC1);FB2.ghLvN=1;
+FB2.GC1={jobs:"gj",transfers:"gt",requests:"gr"};FB2.GC2={cash:"gc",exp:"ge",people:"gp",meta:"gm",sales:"gs",rcv:"gv",newp:"gn"};FB2.GC3={owner:"os",own:"ow"};FB2.GC=Object.assign({},FB2.GC1);FB2.ghLvN=1;
 /* 1 = 3أ (التجهيز) · 2 = 3ب (+القبض والصرف والمجهزين والإعدادات ومبيعات المحل) · 3 = 3ج (+أرقام المالك وشغله) */
 FB2.ghLv=function(n){n=+n||0;n=n>=3?3:n>=2?2:1;if(n!=FB2.ghLvN){FB2.ghLvN=n;FB2.GC=Object.assign({},FB2.GC1,n>=2?FB2.GC2:{},n>=3?FB2.GC3:{});try{FB2.gh.reset()}catch(e){}}return n};
 FB2.gh=(function(){var C={},ck=null,ckT=0;
@@ -1398,6 +1399,46 @@ var STF_FSV=72,FS403=0;
 var _api71=api;api=function(m,p,body){if(stfFs()){FB2.ghLv(+CFG.fs||0);if(FB2.gh.at(p)){FB2.X.env=CFG.env||"test";try{FB2.X.uid=fbmS().uid||""}catch(e){}
  return FB2.gh.api(m,p,body).then(function(r){if(r&&r.status==403&&!FS403&&FB2.ghLvN>=2&&FB2.GC2[String(p).split("/")[0]]){FS403=1;msg("⛔ قاعدة البيانات رفضت — كلّم المدير يتأكد من «القواعد» (🔐)")}return r})}}return _api71.apply(this,arguments)};
 setTimeout(function(){try{if(CFG.t&&CFG.name)profPut()}catch(e){}},6000);
+/* v141: 📥 استلام بضاعة (حاويات) + ➕ طلب إضافة مادة جديدة */
+var RVV="new",RVQ={},RVS="",RVM={},RVNP={},RVPH=[],RVNF=null;
+function rvId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+async function rvLoad(){try{var L=await list("rcv"),M={};for(var f of L){var g=await getF("rcv/"+f.name);if(g&&g.data&&g.data.wh==CFG.wh)M[g.data.id]=g.data}RVM=M}catch(e){}
+ try{var L2=await list("newp"),N={};for(var f2 of L2){var g2=await getF("newp/"+f2.name);if(g2&&g2.data&&g2.data.wh==CFG.wh)N[g2.data.id]=g2.data}RVNP=N}catch(e){}}
+function rvGrid(){var g=$("rvg");if(!g)return;var q=(RVS||"").trim();g.innerHTML=SEED.filter(function(p){return !q||p.n.indexOf(q)>=0}).map(function(p){var c=RVQ[p.id]||0;
+ return '<div class="pc'+(c?" sel":"")+'"><img src="'+p.img+'" alt=""><div class="n">'+E(p.n)+(p.unit?' <small style="color:var(--mu)">· '+E(p.unit)+'</small>':"")+'</div><div class="st"><button onclick="rvCh(\''+p.id+'\',-1)">−</button><input type="number" inputmode="numeric" value="'+c+'" onchange="rvSet(\''+p.id+'\',this.value)"><button onclick="rvCh(\''+p.id+'\',1)">+</button>'+(p.ctn>1?'<small>'+(c>=p.ctn?QF(c,p.unit,p.ctn,p.u2):"")+'</small><button class="cb" onclick="rvCh(\''+p.id+'\','+p.ctn+',1)">+ '+E(p.u2||"كارتون")+'</button>':"")+'</div></div>'}).join("")||'<div class="empty">ماكو مواد بهالاسم — إذا جديدة اطلب إضافتها ⬆</div>';
+ var e=$("rvsum");if(e){var k=Object.keys(RVQ).filter(function(i){return RVQ[i]>0});e.textContent=k.length?k.length+" صنف":""}}
+function rvCh(id,d,raw){var p=P(id),st=raw?1:(p&&p.step)||1;RVQ[id]=Math.max(0,(RVQ[id]||0)+d*st);if(!RVQ[id])delete RVQ[id];rvGrid()}
+function rvSet(id,v){var n=Math.max(0,parseFloat(v)||0);if(n)RVQ[id]=n;else delete RVQ[id];setTimeout(rvGrid,0)}
+function rvStat(d){var s=d.status;return s=="ship"?'🚢 انربط بـ'+E(d.shn||'الحاوية')+' — دخل المخزن':s=="inv"?'🧾 صارت فاتورة شراء '+E(d.inv||""):s=="in"?'✅ دخلت المخزن':s=="rej"?'⛔ المدير رفضها':'⏳ تنتظر المدير'}
+function vRcv(){var tabs='<div class="tabs" style="display:flex;gap:6px;margin-bottom:10px"><button class="btn'+(RVV=="new"?"":" g")+'" style="flex:1" onclick="RVV=\'new\';render()">📥 استلام جديد</button><button class="btn'+(RVV=="list"?"":" g")+'" style="flex:1" onclick="RVV=\'list\';rvLoad().then(render);render()">📋 استلاماتي</button></div>';
+ if(RVNF)return tabs+vRvNew();
+ if(RVV=="list"){var L=Object.keys(RVM).map(function(k){return RVM[k]}).sort(function(a,b){return b.at-a.at});
+  return tabs+(L.length?L.map(function(d){return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>📥 '+E(d.ref||"استلام")+'</b><span style="font-size:12px;color:var(--mu)">'+new Date(d.at).toLocaleString("ar-IQ",{day:"numeric",month:"numeric",hour:"numeric",minute:"2-digit"})+'</span></div><div style="margin:4px 0;font-weight:700">'+rvStat(d)+'</div>'+
+   (d.rows||[]).map(function(r){var mc=r.mc!=null&&r.mc!=r.c;return '<div style="font-size:14px">• '+(r.np?"🆕 ":"")+E(r.n)+': <b>'+(mc?'<s style="color:var(--mu)">'+nf(r.c)+'</s> ← '+nf(r.mc):nf(r.c))+'</b> '+E(r.u||"")+(mc?' <small style="color:#b8892b">(عدّلها المدير)</small>':'')+'</div>'}).join("")+(d.mn?'<div style="font-size:13px;color:#b8892b;margin-top:4px">📝 المدير: '+E(d.mn)+'</div>':'')+'</div>'}).join(""):'<div class="empty">ماكو استلامات بعد</div>')}
+ var NP=Object.keys(RVNP).map(function(k){return RVNP[k]}).filter(function(n){return n.status!="rej"&&n.status!="done"});
+ return tabs+'<div class="card"><b>📥 استلام بضاعة بمستودع '+E(CFG.whn||"")+'</b><div style="font-size:13px;color:var(--mu);margin:4px 0 8px">اكتب كل مادة نزلت وعددها. البضاعة تنضاف لمخزونك، والمدير يثبت الأسعار ويصحح إذا أكو غلط.</div>'+
+  '<input id="rvref" placeholder="رقم الحاوية أو اسم المورد (اختياري)" value="'+E(window._rvref||"")+'" oninput="window._rvref=this.value">'+
+  '<button class="btn g" style="width:100%;margin:6px 0" onclick="RVNF={n:\'\',cl:\'\',ph:null};render()">➕ مادة جديدة مو موجودة؟ اطلب من المدير يضيفها</button>'+
+  (NP.length?'<div style="margin:8px 0 4px;font-weight:700">🆕 مواد طلبت إضافتها</div>'+NP.map(function(n){return '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="flex:1">'+E(n.n)+(n.cl?' <small style="color:var(--mu)">('+E(n.cl)+')</small>':'')+'<br><small style="color:#b8892b">⏳ تنتظر المدير يضيفها</small></span><input type="number" inputmode="numeric" style="width:90px;margin:0" placeholder="العدد" value="'+(RVQ["np:"+n.id]||"")+'" onchange="var v=parseFloat(this.value)||0;if(v)RVQ[\'np:'+n.id+'\']=v;else delete RVQ[\'np:'+n.id+'\']"></div>'}).join(""):'')+
+  '<input placeholder="🔍 دوّر على مادة" value="'+E(RVS)+'" oninput="RVS=this.value;rvGrid()" style="margin-top:8px"><div id="rvg" class="grid"></div>'+
+  '<label class="btn g" style="width:100%;margin-top:8px;display:block;text-align:center">📷 صورة ورقة الشحنة (اختياري)'+(RVPH.length?' — '+RVPH.length+' ✅':'')+'<input type="file" accept="image/*" capture="environment" style="display:none" onchange="rvPh(this.files[0])"></label>'+
+  '<button class="btn" style="width:100%;margin-top:8px;font-size:17px" onclick="rvSend()">📤 دز الاستلام للمدير <span id="rvsum"></span></button></div>'}
+function vRvNew(){var F=RVNF;return '<div class="card"><b>➕ طلب إضافة مادة جديدة</b><div style="font-size:13px;color:var(--mu);margin:4px 0 8px">صوّر المادة واكتب اسمها وألوانها. يوصل للمدير تنبيه، يسميها ويضيفها، وبعدها تنحسب بالاستلام.</div>'+
+ '<input id="npn" placeholder="اسم المادة (مثل: حبل عنقود ذهبي)" value="'+E(F.n)+'" oninput="RVNF.n=this.value"><input id="npc" placeholder="الألوان (مثل: ذهبي، فضي، أسود)" value="'+E(F.cl)+'" oninput="RVNF.cl=this.value">'+
+ '<label class="btn g" style="width:100%;display:block;text-align:center">'+(F.ph?'✅ الصورة جاهزة — اضغط تبدلها':'📷 صوّر المادة')+'<input type="file" accept="image/*" capture="environment" style="display:none" onchange="rvNpPh(this.files[0])"></label>'+(F.du?'<img src="'+F.du+'" style="width:100%;max-height:220px;object-fit:contain;border-radius:10px;margin-top:6px">':'')+
+ '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn g" style="flex:1" onclick="RVNF=null;render()">إلغاء</button><button class="btn" style="flex:2" onclick="rvNpSend()">📤 دز الطلب للمدير</button></div></div>'}
+async function rvUpPh(f,tag){var du=await phShrink(f),b=du.split(",")[1],p="photos/"+tag+"-"+Date.now().toString(36)+".jpg";var r=await api("PUT",p,{message:"صورة "+tag,content:b});if(!r.ok)throw r.status;PH[p]=du;return {p:p,du:du}}
+async function rvPh(f){if(!f)return;msg("⏳ جاري رفع الصورة...");try{var x=await rvUpPh(f,"rcv");RVPH.push(x.p);msg("✅ انرفعت الصورة");render()}catch(e){msg("ما انرفعت الصورة — جرّب مرة ثانية")}}
+async function rvNpPh(f){if(!f)return;msg("⏳ جاري رفع الصورة...");try{var x=await rvUpPh(f,"newp");RVNF.ph=x.p;RVNF.du=x.du;msg("✅ انرفعت الصورة");render()}catch(e){msg("ما انرفعت الصورة — جرّب مرة ثانية")}}
+async function rvNpSend(){var F=RVNF,n=(F.n||"").trim();if(!n){msg("اكتب اسم المادة");return}if(!F.ph){msg("صوّر المادة أول");return}
+ var o={id:rvId(),wh:CFG.wh,whn:CFG.whn,by:CFG.name,at:Date.now(),n:n,cl:(F.cl||"").trim(),ph:F.ph,status:"new"};
+ try{await putF("newp/"+o.id+".json",o,null,"طلب مادة جديدة");RVNP[o.id]=o;RVNF=null;msg("✅ انرسل الطلب — المدير يضيفها وتطلع بالاستلام");render()}catch(e){msg("ما انرسل — تأكد من الإنترنت")}}
+async function rvSend(){var k=Object.keys(RVQ).filter(function(i){return RVQ[i]>0});if(!k.length){msg("اختار المواد اللي نزلت وعددها");return}
+ if(!confirm("تدز الاستلام للمدير؟\n"+k.length+" صنف — البضاعة تنضاف لمخزون "+(CFG.whn||"")))return;
+ var rows=k.map(function(i){if(i.indexOf("np:")==0){var n=RVNP[i.slice(3)]||{};return {np:i.slice(3),n:n.n||"مادة جديدة",c:RVQ[i],u:""}}var p=P(i)||{};return {id:i,n:p.n||i,c:RVQ[i],u:p.unit||"",ctn:p.ctn||0,u2:p.u2||""}});
+ var o={id:rvId(),wh:CFG.wh,whn:CFG.whn,by:CFG.name,at:Date.now(),ref:(window._rvref||"").trim(),rows:rows,ph:RVPH.slice(),status:"new"};
+ try{await putF("rcv/"+o.id+".json",o,null,"استلام بضاعة");RVM[o.id]=o;RVQ={};RVPH=[];window._rvref="";RVV="list";msg("✅ انرسل الاستلام — البضاعة تنضاف لمخزونك خلال ثواني");render()}catch(e){msg("ما انرسل — تأكد من الإنترنت وجرّب مرة ثانية")}}
+var _render141=render;render=function(bg){if(V=="rcv"){if(bg&&(RVNF||document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))return;instUI();navOn("");$("m").innerHTML=vRcv();if(RVV=="new"&&!RVNF)rvGrid();try{sBkPush()}catch(e){}return}return _render141.apply(this,arguments)};
 /* v138: زر «→» + زر رجوع التلفون يرجع للصفحة اللي قبلها */
 var sBk={busy:0,last:null,i:0};
 function sBkKey(){return {V:V,c:CUR||"",t:typeof TF=="string"?TF:"",si:SI?1:0}}
