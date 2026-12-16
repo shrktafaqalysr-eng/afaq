@@ -590,7 +590,7 @@ function tRecvGo(id){var t=(T[id]||{}).data;if(!t)return;var rc={},bad=0;t.rows.
  TRC="";var n=Object.keys(rc).length;return tPut(id,function(f){if(f.status!="sent")return;f.status="recv";f.recvBy=CFG.name;f.recvAt=Date.now();if(n)f.rc=rc},n?"✅ تم الاستلام — انسجل فرق بـ"+n+" صنف عند المدير":"✅ تم الاستلام")}
 
 /* ===== رقم نسخة تطبيق المجهزين + يتحدث وحده إذا اكو نسخة أحدث ===== */
-var STF_VER="v145";
+var STF_VER="v146";
 function stfVN(v){return parseInt(String(v||"").replace(/\D/g,""))||0}
 var _render41=render;render=function(){var r=_render41.apply(this,arguments);try{var w=$("who");if(w&&w.textContent.indexOf(STF_VER)<0)w.insertAdjacentHTML("beforeend",' <small style="opacity:.7;font-size:11px">· '+STF_VER+'</small>')}catch(e){}return r};
 async function stfUpdChk(){try{var r=await fetch("./index.html?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;var t=await r.text(),v=(t.match(/STF_VER="([^"]+)"/)||[])[1];if(!v||stfVN(v)<=stfVN(STF_VER))return;
@@ -1445,7 +1445,7 @@ function bdCfg(){return PR.bd||null}
 function bdF(id){var B=bdCfg();return B&&B.f?B.f[id]:null}
 function bdFams(k){var B=bdCfg();if(!B||!B.f)return [];return Object.keys(B.f).map(function(i){return B.f[i]}).filter(function(f){return f.k==k}).sort(function(a,b){return a.n<b.n?-1:1})}
 function bdM(m){m=Math.round(m*100)/100;return (m%1?m.toLocaleString("en-US",{maximumFractionDigits:2}):String(m))+" م"}
-function bdCalc(id){var a=String(id||"").split(":");if(a[0]!="bd"||a.length<4)return null;var f=bdF(a[1]);if(!f)return null;var m=a[2],W=(+a[3]||0)/100,side=m=="s"?0.4:0,ch=W+side,pr=m=="e"?f.pe:m=="s"?f.ps:f.pf,tid=m=="e"?"":(a[4]||f.tr||""),t=tid?bdF(tid):null;
+function bdCalc(id){var a=String(id||"").split(":");if(a[0]!="bd"||a.length<4)return null;var f=bdF(a[1]);if(!f)return null;var m=a[2],W=(+a[3]||0)/100,side=m=="s"?0.4:0,ch=W+side,pr=m=="e"?f.pe:m=="s"?(+f.ps||f.pf):f.pf,tid=m=="e"?"":(a[4]||f.tr||""),t=tid?bdF(tid):null;
  return {f:f,m:m,W:W,ch:ch,pr:+pr||0,price:Math.round(ch*(+pr||0)),n:f.n+" — "+BDM[m]+" "+bdM(W)+(side?" ("+Math.round(ch*100)+" سم)":"")+(t&&m!="e"?" · "+t.n:"")}}
 function bdReg(id){if(PRM[id])return PRM[id];var C=bdCalc(id);if(!C)return null;var p={id:id,n:C.n,u:"قطعة",p1:C.price,s:{k:1e9},k:"تصنيع من الرشيد",bdv:1};PRM[id]=p;return p}
 function bdId(){var f=bdF(BDE.f),v=parseFloat(($("bdw")||{}).value);if(!f||!(v>0))return "";var cm=Math.round(v>30?v:v*100),tr=BDE.m=="e"?"":(($("bdtr")||{}).value||"");if(tr==(f.tr||""))tr="";return "bd:"+f.id+":"+BDE.m+":"+cm+(tr?":"+tr:"")}
