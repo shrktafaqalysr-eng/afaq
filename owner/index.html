@@ -298,7 +298,7 @@ var _render118=render;render=function(){var r=_render118.apply(this,arguments);t
    هذا الملف ما يعتمد على شاشات البرنامج: يحتاج بس دالة تعطيه رمز الدخول (FB2.tok) */
 var FB2=(function(){
  var P="projects/afaq-alyusr/databases/(default)/documents",BASE="https://firestore.googleapis.com/v1/",MAXW=400,CHUNK=700000;
- var X={env:"test",tok:null,uid:"",stats:{r:0,w:0,d:0}},GCOL={gj:1,gt:1,gr:1,gc:1,ge:1,gp:1,gm:1,gs:1,os:1,ow:1,gv:1,gn:1};
+ var X={env:"test",tok:null,uid:"",stats:{r:0,w:0,d:0}},GCOL={gj:1,gt:1,gr:1,gc:1,ge:1,gp:1,gm:1,gs:1,os:1,ow:1,gv:1,gn:1,gd:1};
  function root(){return P+"/env/"+X.env}
  function sleep(ms){return new Promise(function(o){setTimeout(o,ms)})}
  /* ---- قيم Firestore ---- */
@@ -472,7 +472,7 @@ FB2.syncPlan=function(data,S,R,op){op=op||{};var D=FB2.toDocs(data),W=[],cf=[],n
    - كل جهاز يقرا meta/gclock (قراءة وحدة) ويسحب بس الملفات اللي تغيّرت
    - الكتابة مشروطة بالنسخة (مثل sha بـGitHub): إذا جهاز ثاني عدّلها قبلك ← 409 ويعيد
    - المسح = علامة «ممسوح» حتى توصل للأجهزة الثانية */
-FB2.GC1={jobs:"gj",transfers:"gt",requests:"gr"};FB2.GC2={cash:"gc",exp:"ge",people:"gp",meta:"gm",sales:"gs",rcv:"gv",newp:"gn"};FB2.GC3={owner:"os",own:"ow"};FB2.GC=Object.assign({},FB2.GC1);FB2.ghLvN=1;
+FB2.GC1={jobs:"gj",transfers:"gt",requests:"gr"};FB2.GC2={cash:"gc",exp:"ge",people:"gp",meta:"gm",sales:"gs",rcv:"gv",newp:"gn",drv:"gd"};FB2.GC3={owner:"os",own:"ow"};FB2.GC=Object.assign({},FB2.GC1);FB2.ghLvN=1;
 /* 1 = 3أ (التجهيز) · 2 = 3ب (+القبض والصرف والمجهزين والإعدادات ومبيعات المحل) · 3 = 3ج (+أرقام المالك وشغله) */
 FB2.ghLv=function(n){n=+n||0;n=n>=3?3:n>=2?2:1;if(n!=FB2.ghLvN){FB2.ghLvN=n;FB2.GC=Object.assign({},FB2.GC1,n>=2?FB2.GC2:{},n>=3?FB2.GC3:{});try{FB2.gh.reset()}catch(e){}}return n};
 FB2.gh=(function(){var C={},ck=null,ckT=0;
@@ -600,6 +600,9 @@ var _vHomeX139=vHome;vHome=function(){if(V=="lg")return vLg();var h=_vHomeX139.a
 oxGoSt=function(n){OX.st=n;var x=oxSt(n);OX.cur=x&&x.U&&(x.ud||!x.I)?"U":"I";go("st")};
 (function(){var o=vIv;vIv=function(){var v=(DATA.iv||[])[OX.iv];if(!v||v[12]!="USD")return o.apply(this,arguments);var oF=F;F=function(n){return oF(n)+" $"};try{return o.apply(this,arguments).replace("</b><span class=\"mu\">"," · 💵 دولار</b><span class=\"mu\">")}finally{F=oF}}})();
 (function(){try{var t=vInvL.toString(),a="F(oxIvNet(v))";if(t.split(a).length==2)vInvL=(0,eval)("("+t.replace(a,"F(oxIvNet(v))+(v[12]==\"USD\"?\" $\":\"\")")+")")}catch(e){}})();
+/* v152: المحافظة والنقلية بفاتورة المالك (اختياري) */
+(function(){var o=render;render=function(){var r=o.apply(this,arguments);try{if(typeof ED!="undefined"&&ED&&ED.d&&ED.d.k=="inv"&&!document.getElementById("ogov")){var c=document.getElementById("cin")||document.querySelector('[onclick*="ED.d.cid=null"]');var host=c&&(c.id=="cin"?c:c.closest(".row"));if(host)host.insertAdjacentHTML("afterend",'<div style="display:flex;gap:6px;margin-top:8px"><input type="text" id="ogov" placeholder="📍 المحافظة (اختياري)" value="'+E(ED.d.gov||"")+'" oninput="ED.d.gov=this.value" style="flex:1;min-width:0"><input type="text" id="onql" placeholder="🚚 النقلية (اختياري)" value="'+E(ED.d.nql||"")+'" oninput="ED.d.nql=this.value" style="flex:1;min-width:0"></div>')}}catch(e){}return r}})();
+if(typeof jobData=="function"){var _jobData152=jobData;jobData=function(t){var d=_jobData152.apply(this,arguments);try{if(t.gov)d.gov=t.gov;if(t.nql)d.nql=t.nql}catch(e){}return d}}
 
 if("serviceWorker" in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
 loadImgs();load();setInterval(function(){if(!document.hidden&&DATA&&!ED&&!VF)load()},60000);document.addEventListener("visibilitychange",function(){if(!document.hidden&&DATA)load()});
