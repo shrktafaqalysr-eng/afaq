@@ -477,7 +477,7 @@ try{renderGrid()}catch(e){}
   if("efsc".indexOf(m)<0)return null;var W=(+a[3]||0)/100,side=m=="s"?0.4:0,ch=W+side,pr=m=="e"?f.pe:m=="s"?(+f.ps||f.pf):f.pf;
   return {f:f,m:m,W:W,ch:ch,pr:+pr||0,price:Math.round(ch*(+pr||0)),n:f.n+" — "+BM[m]+" "+M(W)+(side?" ("+Math.round(ch*100)+" سم)":"")}}
  var IMG="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150"><rect width="200" height="150" fill="#efe6d2"/><text x="100" y="95" font-size="60" text-anchor="middle">✂️</text></svg>');
- function img(f){var ids=[f.mp];if(f.par&&F(f.par))ids.push(F(f.par).mp);for(var i=0;i<ids.length;i++){if(!ids[i])continue;var P=SEED.filter(function(p){return p.id==ids[i]})[0];if(P&&P.img)return P.img}return IMG}
+ function img(f){var ids=(f.ip||[]).concat([f.mp]),pf=f.par&&F(f.par);if(pf)ids=ids.concat(pf.ip||[],[pf.mp]);for(var i=0;i<ids.length;i++){if(!ids[i])continue;var P=SEED.filter(function(p){return p.id==ids[i]})[0];if(P&&P.img)return P.img}return IMG}
  function virt(id){var C=calc(id);if(!C||!C.pr)return null;return {id:id,n:C.n,unit:C.rod?"ربطة":"قطعة",p1:C.price,p2:0,img:img(C.f),cat:CAT,bdv:1}}
  var _all=all;all=function(){var L=_all.apply(this,arguments),V=[];try{Object.keys(qty).forEach(function(k){if(k.indexOf("bd:")==0&&qty[k]){var v=virt(k);if(v)V.push(v)}})}catch(e){}return V.length?L.concat(V):L};
  function curId(){var f=eff();if(!f)return "";if(S.m=="b"){var L=($i("cbdlen")||{}).value;return L?"bd:"+f.id+":b:"+Math.round(+L*100):""}var v=parseFloat(String(($i("cbdw")||{}).value||"").replace(",","."));if(!(v>0))return "";var cm=Math.round(v>30?v:v*100);return "bd:"+f.id+":"+S.m+":"+cm}
