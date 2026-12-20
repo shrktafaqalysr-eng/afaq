@@ -460,5 +460,52 @@ window.grpAv=function(id){var M=window.AFQ_AV;if(!M||M[id]==null)return null;ret
 (function(){function f(){fetch('avail.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.m){window.AFQ_AV=j.m;if(j.vm)window.AFQ_VM=j.vm;try{renderGrid()}catch(e){}}}).catch(function(){})}f();setInterval(function(){if(!document.hidden)f()},300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)f()})})();
 try{renderGrid()}catch(e){}
 </script>
+<script>
+(function(){
+ if(typeof AFQ_BD=="undefined"||!AFQ_BD||!AFQ_BD.f)return;
+ var B=AFQ_BD,BM={e:"متر فارغ",f:"مصنّع",s:"مصنّع ويا جوانب",c:"مصنّع ويا قبغ",b:"ربطة"},S={f:"",m:"s",c:""},CAT="✂️ بردليك";
+ function es(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+ function $i(i){return document.getElementById(i)}
+ function F(id){return B.f[id]}
+ function kids(f){return Object.keys(B.f).map(function(i){return B.f[i]}).filter(function(x){return x.par==f.id}).sort(function(a,b){return a.col<b.col?-1:1})}
+ function ok(f){if(f.pe||f.pf||f.ps)return true;if(Object.keys(f.rp||{}).some(function(L){return f.rp[L][1]}))return true;return kids(f).some(ok)}
+ function fams(){return Object.keys(B.f).map(function(i){return B.f[i]}).filter(function(f){return f.k=="m"&&!f.par&&ok(f)}).sort(function(a,b){return a.n<b.n?-1:1})}
+ function eff(){var f=F(S.f);if(!f||!f.cols)return f;var K=kids(f);if(!K.length)return f;var k=K.filter(function(x){return x.col==S.c})[0]||K[0];S.c=k.col;return k}
+ function M(m){m=Math.round(m*100)/100;return (m%1?m.toLocaleString("en-US",{maximumFractionDigits:2}):String(m))+" م"}
+ function nf(x){return Math.round(x||0).toLocaleString("en-US")}
+ function calc(id){var a=String(id||"").split(":");if(a[0]!="bd"||a.length<4)return null;var f=F(a[1]);if(!f)return null;var m=a[2];
+  if(m=="b"){var L=(+a[3]||0)/100,I=(f.rp||{})[String(L)];if(!I||!I[1])return null;var c=I[2]||1;return {f:f,m:m,W:L,pr:+I[1],price:Math.round(+I[1]),n:f.n+" — ربطة "+L+" م ("+c+" روطة)",rod:1}}
+  if("efsc".indexOf(m)<0)return null;var W=(+a[3]||0)/100,side=m=="s"?0.4:0,ch=W+side,pr=m=="e"?f.pe:m=="s"?(+f.ps||f.pf):f.pf;
+  return {f:f,m:m,W:W,ch:ch,pr:+pr||0,price:Math.round(ch*(+pr||0)),n:f.n+" — "+BM[m]+" "+M(W)+(side?" ("+Math.round(ch*100)+" سم)":"")}}
+ var IMG="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150"><rect width="200" height="150" fill="#efe6d2"/><text x="100" y="95" font-size="60" text-anchor="middle">✂️</text></svg>');
+ function img(f){var ids=(f.ip||[]).concat([f.mp]),pf=f.par&&F(f.par);if(pf)ids=ids.concat(pf.ip||[],[pf.mp]);for(var i=0;i<ids.length;i++){if(!ids[i])continue;var P=SEED.filter(function(p){return p.id==ids[i]})[0];if(P&&P.img)return P.img}return IMG}
+ function virt(id){var C=calc(id);if(!C||!C.pr)return null;return {id:id,n:C.n,unit:C.rod?"ربطة":"قطعة",p1:C.price,p2:0,img:img(C.f),cat:CAT,bdv:1}}
+ var _all=all;all=function(){var L=_all.apply(this,arguments),V=[];try{Object.keys(qty).forEach(function(k){if(k.indexOf("bd:")==0&&qty[k]){var v=virt(k);if(v)V.push(v)}})}catch(e){}return V.length?L.concat(V):L};
+ function curId(){var f=eff();if(!f)return "";if(S.m=="b"){var L=($i("cbdlen")||{}).value;return L?"bd:"+f.id+":b:"+Math.round(+L*100):""}var v=parseFloat(String(($i("cbdw")||{}).value||"").replace(",","."));if(!(v>0))return "";var cm=Math.round(v>30?v:v*100);return "bd:"+f.id+":"+S.m+":"+cm}
+ window.cbdUI=function(){var A=fams();if(!A.length)return;if(!S.f||!F(S.f))S.f=A[0].id;var f=F(S.f),fe=eff()||f,K=f.cols?kids(f):[];
+  var fab=f.typ=="B"?[["c","✂️ مصنّع (ويا قبغ)"]]:[["s","✂️ مصنّع ويا جوانب"],["f","✂️ مصنّع بدون جوانب"]];
+  var md=fab.concat([["e","📏 أمتار"],["b","📦 ربطة"]]).filter(function(m){if(m[0]=="b")return Object.keys(fe.rp||{}).some(function(L){return fe.rp[L][1]});if(m[0]=="e")return fe.pe>0;return m[0]=="s"?(fe.ps||fe.pf)>0:fe.pf>0});
+  if(!md.length){S.m="";}else if(!md.some(function(m){return m[0]==S.m}))S.m=md[0][0];
+  var Ls=Object.keys(fe.rp||{}).filter(function(L){return fe.rp[L][1]}).sort(function(a,b){return b-a}),o=$i("cbdm");if(o)o.remove();
+  var st="width:100%;box-sizing:border-box;padding:11px;border:1px solid var(--ln);border-radius:10px;background:#fff;color:#1a1405;font:inherit;font-size:16px";
+  document.body.insertAdjacentHTML("beforeend",'<div id="cbdm" style="position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:12px"><div style="background:#fbf7ee;color:#1a1405;border-radius:16px;padding:14px;max-width:480px;width:100%;margin:auto 0;box-sizing:border-box">'+
+   '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">✂️ بردليك</b><button style="border:0;background:none;font-size:22px;color:#1a1405" onclick="document.getElementById(\'cbdm\').remove()">✕</button></div>'+
+   '<img src="'+es(img(fe))+'" style="width:100%;max-height:170px;object-fit:cover;border-radius:10px;margin:8px 0">'+
+   '<div style="font-size:13px;color:#6b5f48;margin-bottom:4px">الموديل</div><select id="cbdf" style="'+st+'" onchange="cbdSet(\'f\',this.value)">'+A.map(function(x){return '<option value="'+es(x.id)+'"'+(x.id==f.id?" selected":"")+'>'+es(x.n)+'</option>'}).join("")+'</select>'+
+   (K.length?'<div style="font-size:13px;color:#6b5f48;margin:10px 0 4px">اللون</div><div style="display:flex;flex-wrap:wrap;gap:6px">'+K.map(function(k){var on=k.col==fe.col;return '<button data-c="'+es(k.col)+'" onclick="cbdSet(\'c\',this.getAttribute(\'data-c\'))" style="padding:6px 10px;border-radius:18px;font:inherit;font-size:14px;display:inline-flex;gap:5px;align-items:center;cursor:pointer;'+(on?"border:2px solid var(--ac);font-weight:700;background:#fff;color:#1a1405":"border:1px solid var(--ln);background:#fff;color:#1a1405")+'"><i style="width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.25);background:'+es(k.gx||"#ccc")+'"></i>'+es(k.col)+'</button>'}).join("")+'</div>':'')+
+   (md.length?'<div style="font-size:13px;color:#6b5f48;margin:10px 0 4px">شلون تريده؟</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+md.map(function(m){var on=S.m==m[0];return '<button onclick="cbdSet(\'m\',\''+m[0]+'\')" style="flex:1 1 30%;padding:9px 4px;border-radius:10px;font:inherit;font-size:14px;cursor:pointer;'+(on?"border:2px solid var(--ac);font-weight:700;background:#fff;color:#1a1405":"border:1px solid var(--ln);background:#fff;color:#1a1405")+'">'+m[1]+'</button>'}).join("")+'</div>'+
+   '<div style="display:flex;gap:6px;margin-top:10px"><div style="flex:1.4">'+(S.m=="b"?'<div style="font-size:13px;color:#6b5f48;margin-bottom:4px">الطول</div><select id="cbdlen" style="'+st+'" onchange="cbdPv()">'+Ls.map(function(L){return '<option value="'+L+'">'+L+' م ('+(fe.rp[L][2]||1)+' روطة)</option>'}).join("")+'</select>':'<div style="font-size:13px;color:#6b5f48;margin-bottom:4px">'+(S.m=="e"?"كم متر؟":"العرض (متر)")+'</div><input id="cbdw" type="number" inputmode="decimal" step="0.01" min="1" placeholder="مثلاً 3.40" style="'+st+'" oninput="cbdPv()">')+'</div><div style="flex:1"><div style="font-size:13px;color:#6b5f48;margin-bottom:4px">'+(S.m=="b"?"عدد الربطات":"العدد")+'</div><input id="cbdn" type="number" inputmode="numeric" min="1" value="1" style="'+st+'" oninput="cbdPv()"></div></div>'+
+   (S.m=="s"?'<div style="font-size:12px;color:#6b5f48;margin-top:6px">الجوانب تنحسب +20 سم كل جهة</div>':'')+
+   '<div id="cbdpv" style="margin:12px 0;font-size:15px;line-height:1.7;min-height:24px"></div><button class="btn" style="width:100%;font-size:16px" onclick="cbdAdd()">➕ ضيف للطلبية</button>':'<div style="margin:14px 0;color:#6b5f48">هذا الموديل ما بيه سعر بعد — اسأل الشركة</div>')+'</div></div>');cbdPv()};
+ window.cbdSet=function(k,v){S[k]=v;if(k=="f")S.c="";cbdUI()};
+ window.cbdPv=function(){var o=$i("cbdpv");if(!o)return;var id=curId(),n=Math.max(1,parseInt(($i("cbdn")||{}).value)||1);if(!id){o.innerHTML='<span style="color:#6b5f48">'+(S.m=="b"?"اختار الطول":"اكتب القياس بالمتر")+'</span>';return}var C=calc(id);
+  if(!C||!C.pr){o.innerHTML='<b style="color:#c0392b">ما محدد السعر — اسأل الشركة</b>';return}if(!C.rod&&C.W<1){o.innerHTML='<b style="color:#c0392b">أقل قياس ١ متر</b>';return}
+  o.innerHTML='<b>'+es(C.n)+'</b><br>'+(C.rod?'':M(C.ch)+' × '+nf(C.pr)+' = ')+'<b>'+nf(C.price)+'</b> د.ع'+(n>1?' × '+n+' = <b style="font-size:17px">'+nf(C.price*n)+' د.ع</b>':'')};
+ window.cbdAdd=function(){var id=curId(),n=Math.max(1,parseInt(($i("cbdn")||{}).value)||1);if(!id){msg(S.m=="b"?"اختار الطول":"اكتب القياس");return}var C=calc(id);if(!C||!C.pr){msg("ما محدد السعر");return}if(!C.rod&&C.W<1){msg("أقل قياس ١ متر");return}
+  qty[id]=(qty[id]||0)+n;var o=$i("cbdm");if(o)o.remove();renderGrid();upd();msg("✅ انضاف: "+C.n)};
+ var _rg=renderGrid;renderGrid=function(){var r=_rg.apply(this,arguments);try{var q=$i("q"),s=q?q.value.trim():"",g=$i("grid");if(g&&!s&&(curCat===null||curCat===CAT)&&fams().length&&!$i("cbdb"))g.insertAdjacentHTML("afterbegin",'<div id="cbdb" class="card" onclick="cbdUI()" style="grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;padding:14px;cursor:pointer;border:2px solid var(--ac)"><span style="font-size:30px">✂️</span><span style="flex:1"><b style="font-size:16px">بردليك</b><br><small style="color:#6b5f48">ربطات · مصنّع على قياسك · أمتار</small></span><span style="font-size:20px">‹</span></div>')}catch(e){}return r};
+ try{renderGrid();upd()}catch(e){}
+})()
+</script>
 </body>
 </html>
