@@ -595,7 +595,7 @@ function tRecvGo(id){var t=(T[id]||{}).data;if(!t)return;var rc={},bad=0;t.rows.
  TRC="";var n=Object.keys(rc).length;return tPut(id,function(f){if(f.status!="sent")return;f.status="recv";f.recvBy=CFG.name;f.recvAt=Date.now();if(n)f.rc=rc},n?"✅ تم الاستلام — انسجل فرق بـ"+n+" صنف عند المدير":"✅ تم الاستلام")}
 
 /* ===== رقم نسخة تطبيق المجهزين + يتحدث وحده إذا اكو نسخة أحدث ===== */
-var STF_VER="v160";
+var STF_VER="v161";
 function stfVN(v){return parseInt(String(v||"").replace(/\D/g,""))||0}
 var _render41=render;render=function(){var r=_render41.apply(this,arguments);try{var w=$("who");if(w&&w.textContent.indexOf(STF_VER)<0)w.insertAdjacentHTML("beforeend",' <small style="opacity:.7;font-size:11px">· '+STF_VER+'</small>')}catch(e){}return r};
 async function stfUpdChk(){try{var r=await fetch("./index.html?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;var t=await r.text(),v=(t.match(/STF_VER="([^"]+)"/)||[])[1];if(!v||stfVN(v)<=stfVN(STF_VER))return;
@@ -1600,6 +1600,10 @@ var _prtDo152=prtDo;prtDo=function(d,o){var st=$("dvps");if(st)st.textContent=""
   if(ch){var g=0;rows.forEach(function(r){g+=r.a||0});d=Object.assign({},d,{rows:rows,g:d.pr?g:d.g})}}catch(e){}
  return _prtDo152.call(this,d,o)};
 var _siPrint152=siPrint;siPrint=function(){var st=$("dvps");if(st)st.textContent="";return _siPrint152.apply(this,arguments)};
+
+/* v161: تنبيه امتلاء ذاكرة التطبيق */
+function stfLsChk(){try{var n=0;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||"").length}var pc=Math.round(n/5000000*100),b=document.getElementById("stflsb");if(pc<80){if(b)b.remove();return}if(!b){document.body.insertAdjacentHTML("afterbegin",'<div id="stflsb" style="position:sticky;top:0;z-index:999;padding:7px 12px;font-size:13.5px;font-weight:700;text-align:center"></div>');b=document.getElementById("stflsb")}b.style.background=pc>=92?"#c0392b":"#f6e2a8";b.style.color=pc>=92?"#fff":"#5a4510";b.textContent=(pc>=92?"⛔ ":"💾 ")+"ذاكرة التطبيق "+pc+"% — بلّغ المدير"}catch(e){}}
+setTimeout(stfLsChk,3000);setInterval(stfLsChk,120000);
 </script>
 </body>
 </html>
