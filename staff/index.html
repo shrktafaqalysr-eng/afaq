@@ -469,7 +469,7 @@ function siUnit(i,un){var r=SI.rows[i],p=PRM[r.id]||{},k=p.ctn||1,q=parseFloat(r
 var SIB=0;
 async function siSave(mode){if(SIB)return;var S=SI,rows=S.rows.filter(function(r){return (parseFloat(r.c)||0)>0}).map(function(r){var p=PRM[r.id]||{},q=parseFloat(r.c),up=parseFloat(r.pr)||0,cu=r.un=="c"&&p.ctn,k=cu?p.ctn:1;var o={id:r.id,c:Math.round(q*k*1000)/1000,pr:up/k,a:Math.round(q*up),w:r.w||CFG.wh};if(cu){o.un="c";o.q=q;o.up=up}return o});if(!rows.length){msg("ضيف مواد للفاتورة");return}
  if(rows.some(function(r){return !(r.pr>0)})){msg("اكو مادة بدون سعر");return}var T=siTot();if(T.d<0||T.d>T.g){msg("الخصم غلط");return}
- var cn=S.cn.trim(),c=shCus(cn),pd=cn?(S.pm=="c"?T.net:Math.max(0,parseFloat(S.paid)||0)+siEq()):T.net;if(siU()>0&&!(siR()>0)){msg("اكتب صرف الدولار");return}if(siU()>0&&siFxFar()&&!S.fxok){S.fxok=1;msg("⚠ الصرف "+nf(siR())+" بعيد عن صرف اليوم "+nf(PR.fxr.r)+" — اضغط حفظ مرة ثانية إذا متأكد");return}if(cn&&pd>T.net){msg("الواصل أكثر من الصافي");return}if(siU()>0)localStorage.setItem("stf_ur",String(siR()));
+ var cn=S.cn.trim(),c=shCus(cn),pd=cn?(S.pm=="c"?T.net:Math.max(0,parseFloat(S.paid)||0)+siEq()):T.net;if(siU()>0&&!(siR()>0)){msg("اكتب صرف الدولار");return}if(siU()>0&&siFxFar()&&!S.fxok){S.fxok=1;msg("⚠ الصرف "+nf(siR())+" بعيد عن صرف اليوم "+nf(PR.fxr.r)+" — اضغط حفظ مرة ثانية إذا متأكد");return}if(cn&&pd>T.net&&!S.keepPaid){msg("الواصل أكثر من الصافي");return}if(siU()>0)localStorage.setItem("stf_ur",String(siR()));
  var cust=cn?{n:cn,ph:c?(c.ph||""):(S.ph||"").trim()}:null;if(c)cust.id=c.id;SIB=1;msg("⏳ جاري الحفظ...");
  try{if(!S.id){var id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),o={id:id,at:Date.now(),by:BXK(),who:CFG.name,wh:CFG.wh,whn:CFG.whn||"",it:S.it,cust:cust,cid:c?c.id:"",rows:rows,disc:T.d,paid:pd,nt:(S.nt||"").trim(),status:"new",v:0};if(siU()>0){o.pu=siU();o.ur=siR()}if(S.fab){o.fab=1;o.fabAt=Date.now()}if((S.gov||"").trim())o.gov=S.gov.trim();if((S.nql||"").trim())o.nql=S.nql.trim();
    var sha=await putF(shPath(o),o,null,"فاتورة محل");SL[id]={sha:sha,data:o};SI.id=id;SI.at=o.at}
@@ -595,7 +595,7 @@ function tRecvGo(id){var t=(T[id]||{}).data;if(!t)return;var rc={},bad=0;t.rows.
  TRC="";var n=Object.keys(rc).length;return tPut(id,function(f){if(f.status!="sent")return;f.status="recv";f.recvBy=CFG.name;f.recvAt=Date.now();if(n)f.rc=rc},n?"✅ تم الاستلام — انسجل فرق بـ"+n+" صنف عند المدير":"✅ تم الاستلام")}
 
 /* ===== رقم نسخة تطبيق المجهزين + يتحدث وحده إذا اكو نسخة أحدث ===== */
-var STF_VER="v182";
+var STF_VER="v184";
 function stfVN(v){return parseInt(String(v||"").replace(/\D/g,""))||0}
 var _render41=render;render=function(){var r=_render41.apply(this,arguments);try{var w=$("who");if(w&&w.textContent.indexOf(STF_VER)<0)w.insertAdjacentHTML("beforeend",' <small style="opacity:.7;font-size:11px">· '+STF_VER+'</small>')}catch(e){}return r};
 async function stfUpdChk(){try{var r=await fetch("./index.html?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;var t=await r.text(),v=(t.match(/STF_VER="([^"]+)"/)||[])[1];if(!v||stfVN(v)<=stfVN(STF_VER))return;
@@ -1974,6 +1974,20 @@ function rcList(){var lim=Date.now()-21*864e5,L=Object.keys(J).map(function(k){r
  var o=tlOv("rcov",'<div id="rclst"></div><b style="font-size:18px">📎 وصولات النقليات</b><div style="font-size:13px;color:#6E6555;margin:4px 0 10px">فواتيرك المجهزة (آخر 3 أسابيع). اضغط على الفاتورة وأرفق وصلها.</div>'+
   (L.length?L.map(function(d){return '<div onclick="rcUI(\''+E(d.no)+'\')" style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid '+(d.rcpt?'#1e8449':'#EBE3D2')+';border-radius:12px;padding:10px;margin-bottom:6px;cursor:pointer"><span style="flex:1"><b>فاتورة '+E(d.no)+'</b> · '+E(d.cust||"")+'<br><small style="color:#6E6555">'+E(d.gov||"")+(d.nql?' · 🚚 '+E(d.nql):'')+'</small></span>'+(d.rcpt?'<b style="color:#1e8449">📎 '+E(d.rcpt.no)+'</b>':'<b style="color:#8A5A00">أرفق ←</b>')+'</div>'}).join(""):'<div class="empty">ماكو فواتير مجهزة بآخر 3 أسابيع</div>')+'<button class="btn g" style="width:100%" onclick="tlX(\'rcov\')">سد</button>')}
 if(typeof vMore=="function"){var _vMore181=vMore;vMore=function(){var h=_vMore181.apply(this,arguments);try{var m=rcMissL().length,b='<button class="hm-a" style="width:100%;justify-content:flex-start;padding:0 16px;margin-bottom:10px;height:62px" onclick="rcList()"><span style="font-size:24px;margin-inline-end:8px">📎</span>وصولات النقليات'+(m?' <b style="color:#c0392b;margin-inline-start:6px">('+m+' تنتظر)</b>':'')+'</button>';h=b+h}catch(e){}return h}}
+
+
+/* ===== v184: تعديل فاتورة المحل بعد ما الزبون دفع =====
+   إذا الفاتورة نقصت (مثلاً المدير لكى نقص تجهيز وقصّيت الوصل) والزبون دافع فلوسه:
+   الصندوق يبقى مثل ما هو، والفرق يصير دين علينا للزبون (دائن). وإذا جان آجل: الحساب اللي عليه يقل وحده. */
+function siOrigPaid(){try{if(!SI||!SI.id||SI.it=="sret")return 0;var t=(SL[SI.id]||{}).data;if(!t||t.status=="del")return 0;return Math.max(0,Math.round(+t.paid||0))}catch(e){return 0}}
+var _siSave184=siSave;siSave=function(mode){try{SI.keepPaid=0;var op=siOrigPaid();if(op>0){var T=siTot();if(T.net<op-0.5){if(!SI.cn.trim()){siKeepAsk(op,T.net,mode);return}SI.pm="cr";SI.paid=String(op);SI.keepPaid=1}}}catch(e){}return _siSave184.apply(this,arguments)};
+function siKeepAsk(op,net,mode){var L=(SC.cus||[]).slice(0,400);
+ tlOv("sikp",'<b style="font-size:18px">💵 الزبون دافع فلوسه</b><div style="margin:8px 0;line-height:1.7">الزبون دافع <b>'+nf(op)+'</b> د.ع، والفاتورة صارت <b>'+nf(net)+'</b>.<br>الصندوق يبقى مثل ما هو، والفرق <b style="color:#1e8449">'+nf(op-net)+'</b> يصير <b>إله عدنا</b> (دائن).<br>اكتب اسم الزبون حتى ينحفظ باسمه:</div>'+
+  '<input id="sikpn" list="sikpl" placeholder="اسم الزبون" value=""><datalist id="sikpl">'+L.map(function(c){return '<option value="'+E(c.n)+'">'}).join("")+'</datalist><input id="sikpp" inputmode="tel" placeholder="رقم التلفون (اختياري)" style="margin-top:8px">'+
+  '<button class="btn ok" style="width:100%;margin-top:10px" onclick="siKeepGo(\''+(mode||"")+'\')">💾 احفظ — والفرق يصير إله</button><button class="btn g" style="width:100%;margin-top:8px" onclick="tlX(\'sikp\')">رجوع</button>');setTimeout(function(){var i=$("sikpn");if(i)i.focus()},50)}
+function siKeepGo(mode){var n=($("sikpn").value||"").trim();if(!n){msg("اكتب اسم الزبون");return}SI.cn=n;var c=shCus(n);SI.ph=c?(c.ph||""):(($("sikpp").value||"").trim());tlX("sikp");siSave(mode||undefined)}
+/* بشاشة الفاتورة: تنبيه قبل الحفظ */
+if(typeof siTotH=="function"){var _siTotH184=siTotH;siTotH=function(){var h=_siTotH184.apply(this,arguments);try{var op=siOrigPaid(),T=siTot();if(op>0&&T.net<op-0.5)h+='<div style="margin-top:6px;padding:8px;border-radius:10px;background:#e8f6ec;color:#1e8449;font-size:13px">💵 الزبون دافع '+nf(op)+' — الصندوق يبقى مثل ما هو، والفرق '+nf(op-T.net)+' يصير إله عدنا (دائن).</div>'}catch(e){}return h}}
 
 </script>
 </body>
