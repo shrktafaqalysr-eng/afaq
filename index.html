@@ -507,5 +507,73 @@ try{renderGrid()}catch(e){}
  try{renderGrid();upd()}catch(e){}
 })()
 </script>
+<script>
+(function CPRM_CODE(){
+ var P=window.AFQ_PROMO;if(!P||!P.on)return;var ON=P.on;
+ function $(i){return document.getElementById(i)}
+ function NN(x){try{return N(x)}catch(e){return String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,",")}}
+ function G(id){try{return all().filter(function(x){return x.id==id})[0]}catch(e){return null}}
+ function toast(t){try{msg(t)}catch(e){}}
+ var now=new Date(),wkOn=ON.wk&&P.wk&&new Date(P.wk.end+"T23:59:59")>now;
+ /* الأسعار الخاصة */
+ var OP={};function RAW(id){var A=[];try{A=SEED}catch(e){}var r=A.filter(function(x){return x.id==id})[0];if(!r)try{r=mine.filter(function(x){return x.id==id})[0]}catch(e){}return r}
+ function ov(map,tag){Object.keys(map||{}).forEach(function(id){var p=RAW(id),v=+map[id];if(!p||!(v>0))return;var o=p.p1||p.p2||0;if(o&&v>=o)return;OP[id]={o:o,o2:p.p2||0,v:v,t:tag};p.p1=v;if(p.p2)p.p2=Math.min(p.p2,v)})}
+ if(wkOn)ov(P.wk.it,"wk");if(ON.clr)ov(P.clr,"clr");
+ var css=document.createElement("style");css.textContent="#afqprm{margin:10px 0}#afqprm .ps{background:var(--card,#fff);border:1px solid var(--ln,#e5d8b8);border-radius:16px;padding:10px;margin-bottom:10px}#afqprm .ph{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;margin-bottom:8px}#afqprm .ph small{font-weight:600;color:#c0392b;font-size:12px;margin-inline-start:auto}#afqprm .row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}#afqprm .it{flex:0 0 132px;scroll-snap-align:start;border:1px solid var(--ln,#e5d8b8);border-radius:12px;padding:6px;text-align:center;background:#fffdf7}#afqprm .it img{width:100%;height:84px;object-fit:contain;border-radius:8px;background:#fff}#afqprm .it .n{font-size:12px;line-height:1.3;height:32px;overflow:hidden;margin:4px 0}#afqprm .it s{color:#999;font-size:12px}#afqprm .it b{display:block;color:#c0392b;font-size:15px}#afqprm .it button{width:100%;margin-top:4px;border:0;border-radius:10px;padding:6px;background:#b8892b;color:#fff;font:inherit;font-weight:700}#afqprm .bn{border-radius:14px;padding:10px 12px;margin-bottom:8px;font-size:14px;line-height:1.6}#afqprm .re{width:100%;border:1px solid #b8892b;background:#fff8e6;color:#7a5a12;border-radius:14px;padding:12px;font:inherit;font-weight:800;font-size:15px;margin-bottom:10px}.afqtag{display:inline-block;background:#c0392b;color:#fff;border-radius:8px;font-size:11px;padding:1px 6px;margin-inline-start:4px}#afqtr{border-radius:14px;padding:12px;margin:12px 0;border:2px solid #1e8449;background:#f1faf4}#afqtr .tl{display:flex;justify-content:space-between;margin:3px 0;font-size:15px}#afqtr .nud{background:#fff3cd;border-radius:10px;padding:6px 8px;font-size:13px;margin-top:6px}#afqtr label.pv{display:inline-flex;align-items:center;gap:4px;margin-inline-end:12px;font-size:14px}";document.head.appendChild(css);
+ function card(id,lbl){var p=G(id);if(!p)return "";var o=OP[id];return '<div class="it"><img src="'+(p.img||"")+'" loading="lazy"><div class="n">'+p.n+'</div>'+(o?'<s>'+NN(o.o)+'</s><b>'+NN(o.v)+' د.ع</b>':'<b style="color:#1e8449">'+NN(p.p1||p.p2||0)+' د.ع</b>')+'<button onclick="afqAdd(\''+id+'\')">'+(lbl||"＋ أضف")+'</button></div>'}
+ window.afqAdd=function(id){try{ch(id,1)}catch(e){try{qty[id]=(qty[id]||0)+1;renderGrid();upd()}catch(e2){}}var p=G(id);toast("✅ انضاف: "+(p?p.n:""))};
+ function left(){var ms=new Date(P.wk.end+"T23:59:59")-new Date();if(ms<=0)return "خلص العرض";var d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);return "⏳ باقي "+(d?d+" يوم ":"")+h+" ساعة"+(d?"":" "+m+" دقيقة")}
+ window.afqReorder=function(){var L=[];try{L=invs()}catch(e){}var r=L[0];if(!r)return;qty={};try{qc={};pov={}}catch(e){}var miss=0;(r.rows||[]).forEach(function(x){if(G(x.id))qty[x.id]=x.c;else miss++});try{curInv=null;curNo=0}catch(e){}try{$("cust").value=r.cust||""}catch(e){}try{renderGrid();upd();tab(2)}catch(e){}toast("🔁 رجّعنا طلبك السابق"+(miss?" ("+miss+" مادة ما موجودة هسه)":"")+" — راجعه وأرسله")};
+ function strip(){var s0=$("s0"),q=$("q");if(!s0||!q)return;var el=$("afqprm");if(!el){el=document.createElement("div");el.id="afqprm";q.parentNode.insertBefore(el,q.nextSibling)}
+  if(q.value.trim()){el.style.display="none";return}el.style.display="";var h="";
+  if(ON.tag&&P.tag)h+='<div class="bn" style="background:linear-gradient(135deg,#1a150c,#3a2c12);color:#f3d27a;text-align:center;font-weight:800;font-size:15px">'+String(P.tag).replace(/[<>&]/g,'')+'</div>';
+  if(ON.re){var L=[];try{L=invs()}catch(e){}if(L.length&&L[0].rows&&L[0].rows.length)h+='<button class="re" onclick="afqReorder()">🔁 اطلب نفس طلبك السابق ('+L[0].rows.length+' مادة'+(L[0].g?' · '+NN(L[0].g)+' د.ع':'')+')</button>'}
+  if(wkOn){var ks=Object.keys(OP).filter(function(k){return OP[k].t=="wk"});if(ks.length)h+='<div class="ps"><div class="ph">🔥 عرض الأسبوع<small id="afqcd">'+left()+'</small></div><div class="row">'+ks.map(function(k){return card(k)}).join("")+'</div></div>'}
+  if(ON.tr&&P.tr){var t=P.tr.t||[];h+='<div class="bn" style="background:#f1faf4;border:1px solid #1e8449">💳 <b>ادفع نقداً بالماستر وخذ خصم:</b><br>'+t.map(function(x){return 'من '+NN(x[0])+' ← خصم '+NN(x[1])}).join(" · ")+'<br>من '+NN(P.tr.big)+' ← 🚚 التوصيل علينا ببغداد، أو خصم '+NN(P.tr.prov)+' للمحافظات</div>'}
+  if(ON.rew&&P.rew)h+='<div class="bn" style="background:#fff8e6;border:1px solid #b8892b">🎁 <b>سدّد دينك كامل</b> وخذ غراض هدية بقيمة <b>'+P.rew.pct+'%</b> من المبلغ ويا طلبك الجاي</div>';
+  if(ON.nw&&P.nw&&P.nw.length){var nl=P.nw.filter(function(id){return G(id)});if(nl.length)h+='<div class="ps"><div class="ph">🆕 وصل جديد</div><div class="row">'+nl.map(function(k){return card(k)}).join("")+'</div></div>'}
+  if(ON.clr){var cs=Object.keys(OP).filter(function(k){return OP[k].t=="clr"});if(cs.length)h+='<div class="ps"><div class="ph">🏷 تصفية — أسعار مخفّضة</div><div class="row">'+cs.map(function(k){return card(k)}).join("")+'</div></div>'}
+  el.innerHTML=h}
+ /* حساب خصم النقدي */
+ function gross(){var g=0;try{Object.keys(qty).forEach(function(id){var p=G(id);if(p)g+=cost(p,qty[id])})}catch(e){}return g}
+ function prov(){try{return localStorage.getItem("afq_prov")||""}catch(e){return ""}}
+ window.afqProv=function(v){try{localStorage.setItem("afq_prov",v)}catch(e){}tbox();try{waLink()}catch(e){}};
+ function tier(g){if(!ON.tr||!P.tr)return null;var T=P.tr,pv=prov();if(g>=T.big)return pv=="bg"?{d:0,dl:1,t:"🚚 التوصيل علينا (بغداد)"}:pv=="pr"?{d:T.prov,t:"خصم "+NN(T.prov)+" د.ع (محافظات)"}:{d:0,ask:1,t:"اختار محافظتك حتى نحسب العرض"};var b=null;(T.t||[]).forEach(function(x){if(g>=x[0])b={d:x[1],t:"خصم "+NN(x[1])+" د.ع"}});return b}
+ function next(g){var T=P.tr,L=(T.t||[]).map(function(x){return [x[0],"خصم "+NN(x[1])]}).concat([[T.big,"توصيل مجاني ببغداد أو خصم "+NN(T.prov)]]);for(var i=0;i<L.length;i++)if(g<L[i][0])return {need:L[i][0]-g,t:L[i][1]};return null}
+ function paid(){var e=$("paid");return !!(e&&e.checked)}
+ var IMG=null;
+ window.afqImg=function(inp){IMG=inp.files&&inp.files[0]||null;tbox()};
+ window.afqShare=function(){if(!IMG){toast("اختار صورة التحويل أول");return}var t="";try{if(!$("cust").value.trim()){toast("اكتب اسمك أول");return}t=waMsg()}catch(e){}
+  var d={files:[IMG],text:t};if(navigator.canShare&&navigator.canShare(d)){navigator.share(d).catch(function(){})}else{try{navigator.clipboard.writeText(t)}catch(e){}var a=document.querySelector(".wb");if(a){waLink();window.open(a.href,"_blank")}remBox()}};
+ function tbox(){if(!ON.tr||!P.tr)return;var pd=$("paid");if(!pd)return;var host=pd.closest(".card")||pd.parentNode;var el=$("afqtr");if(!el){el=document.createElement("div");el.id="afqtr";el.className="noprint";host.parentNode.insertBefore(el,host.nextSibling)}
+  var g=gross();if(!g){el.style.display="none";return}el.style.display="";var tb=tier(g),nx=next(g),pv=prov(),isP=paid(),h='<b style="font-size:16px">💳 خصم الدفع النقدي بالماستر</b>';
+  if(g>=P.tr.big)h+='<div style="margin:6px 0">محافظتك: <label class="pv"><input type="radio" name="afqpv" '+(pv=="bg"?"checked":"")+' onchange="afqProv(\'bg\')"> بغداد</label><label class="pv"><input type="radio" name="afqpv" '+(pv=="pr"?"checked":"")+' onchange="afqProv(\'pr\')"> محافظة ثانية</label></div>';
+  h+='<div class="tl"><span>المبلغ</span><b>'+NN(g)+' د.ع</b></div>';
+  if(tb&&!tb.ask){if(isP){h+='<div class="tl" style="color:#1e8449"><span>🎁 '+tb.t+'</span><b>'+(tb.d?'− '+NN(tb.d):'✓')+'</b></div><div class="tl" style="font-size:17px"><span>الصافي</span><b>'+NN(g-tb.d)+' د.ع</b></div>'+
+    '<div style="margin-top:8px;font-size:14px">📎 <b>أرفق صورة التحويل</b> حتى يثبت الخصم:</div><input type="file" accept="image/*" onchange="afqImg(this)" style="margin:6px 0;width:100%">'+(IMG?'<div style="color:#1e8449;font-size:13px">✅ اخترت الصورة</div><button class="btn" style="width:100%;margin-top:6px;background:#25D366!important;color:#fff!important" onclick="afqShare()">📤 أرسل الطلب ويا صورة التحويل</button>':'')}
+   else h+='<div class="nud">✋ إذا تحوّل المبلغ بالماستر وتأشّر «حوّلت المبلغ» تاخذ <b>'+tb.t+'</b></div>'}
+  else if(tb&&tb.ask)h+='<div class="nud">'+tb.t+'</div>';
+  if(nx)h+='<div class="nud">➕ زيد طلبك <b>'+NN(nx.need)+' د.ع</b> وتاخذ '+nx.t+' (للنقدي)</div>';
+  el.innerHTML=h}
+ window.afqTier=function(){var g=gross();return {g:g,t:tier(g),paid:paid()}};
+ /* رسالة الواتساب */
+ if(typeof waMsg=="function"){var _wm=waMsg;waMsg=function(){var s=_wm.apply(this,arguments);try{var L=[],ks=Object.keys(qty).filter(function(id){return OP[id]});if(ks.length)L.push("🔥 بالطلب مواد بسعر العرض: "+ks.map(function(id){var p=G(id);return p?p.n:""}).join("، "));
+   if(ON.tr&&P.tr){var g=gross(),tb=tier(g),pv=prov();if(g>=P.tr.big&&pv)L.push("المحافظة: "+(pv=="bg"?"بغداد":"محافظة ثانية"));if(tb&&!tb.ask&&paid()){L.push("🎁 عرض الدفع النقدي: "+tb.t);if(tb.d)L.push("الصافي بعد الخصم: "+NN(g-tb.d)+" د.ع");L.push("📎 صورة التحويل: "+(IMG?"مرفقة":"راح أرسلها بهاي المحادثة"))}}
+   if(L.length)s=String(s).replace(/\s+$/,"")+"\n"+L.join("\n")}catch(e){}return s}}
+ var remT=0;function remBox(){var o=$("afqrem");if(o)o.remove();o=document.createElement("div");o.id="afqrem";o.className="noprint";o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px";o.innerHTML='<div style="background:#fff;border-radius:18px;padding:20px;max-width:360px;text-align:center;font-size:16px;line-height:1.7"><div style="font-size:44px">📎</div><b>لا تنسى صورة التحويل</b><br>أرسل صورة إيصال التحويل بنفس محادثة الواتساب حتى يثبت الخصم.<button style="display:block;width:100%;margin-top:14px;border:0;border-radius:12px;padding:12px;background:#b8892b;color:#fff;font:inherit;font-weight:800" onclick="this.closest(\'#afqrem\').remove()">تمام</button></div>';document.body.appendChild(o)}
+ function remind(){try{var g=gross(),tb=tier(g);if(tb&&!tb.ask&&paid()&&!IMG&&Date.now()-remT>2000){remT=Date.now();setTimeout(remBox,200)}}catch(x){}}
+ window.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest(".wb");if(a)remind()},true);
+ if(typeof waGo=="function"){var _wg=waGo;waGo=function(){var r=_wg.apply(this,arguments);if(r)remind();return r}}
+ document.addEventListener("change",function(e){if(e.target&&e.target.id=="paid")tbox()},true);
+ /* ربط بالشاشات */
+ ["renderGrid","renderInv","upd","tab"].forEach(function(n){var f=window[n];if(typeof f!="function")return;window[n]=function(){var r=f.apply(this,arguments);try{if(n=="renderInv"||n=="upd"||n=="tab")tbox();if(n!="renderInv")strip()}catch(e){}return r}});
+ try{var q=$("q");if(q)q.addEventListener("input",strip)}catch(e){}
+ setInterval(function(){var c=$("afqcd");if(c&&wkOn)c.textContent=left()},30000);
+ try{if(ON.tag&&P.tag){var s2=$("s2"),dt=$("dt");if(s2&&dt&&!$("afqtg")){var tg=document.createElement("div");tg.id="afqtg";tg.style.cssText="text-align:center;color:#b8892b;font-weight:700;margin:4px 0 8px;font-size:14px";tg.textContent=P.tag;var row=dt.parentNode;row.parentNode.insertBefore(tg,row)}}}catch(e){}
+ try{renderGrid()}catch(e){}try{upd()}catch(e){}strip();tbox();
+ /* تنبيه وصل جديد مرة وحدة */
+ try{if(ON.nw&&P.nw&&P.nw.length){var sn=JSON.parse(localStorage.getItem("afq_nwseen")||"[]"),nn=P.nw.filter(function(id){return sn.indexOf(id)<0&&G(id)});if(nn.length){setTimeout(function(){toast("🆕 وصلت "+nn.length+" مادة جديدة — شوفها فوك")},1200);localStorage.setItem("afq_nwseen",JSON.stringify(sn.concat(nn).slice(-500)))}}}catch(e){}
+})();
+</script>
 </body>
 </html>
