@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" class="nojs">
-<head><script>if(/\/$/.test(location.pathname))location.replace("index.html"+location.search+location.hash)</script>
+<head><script>(function WAFIX_CODE(){
+ function fx(u){try{u=String(u);var m=u.match(/^https?:\/\/(?:www\.)?wa\.me\/(\d*)\/?(?:\?(.*))?$/i);if(!m)return u;var q=m[2]||"",t=(q.match(/(?:^|&)text=([^&]*)/)||[])[1];return "https://api.whatsapp.com/send?"+(m[1]?"phone="+m[1]:"")+(t!=null?(m[1]?"&":"")+"text="+t:"")}catch(e){return u}}
+ window.__waFix=fx;
+ var _o=window.open;window.open=function(u){if(typeof u=="string"&&/wa\.me\//i.test(u))arguments[0]=fx(u);return _o.apply(this,arguments)};
+ var _c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){try{if(/wa\.me\//i.test(this.href))this.href=fx(this.href)}catch(e){}return _c.apply(this,arguments)};
+ document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(a&&/wa\.me\//i.test(a.href))a.href=fx(a.href)},true);
+ function fixAll(){try{document.querySelectorAll('a[href*="wa.me/"]').forEach(function(a){a.href=fx(a.href)})}catch(e){}}
+ window.addEventListener("load",function(){if(typeof window.waLink=="function"){var w=window.waLink;window.waLink=function(){var r=w.apply(this,arguments);fixAll();return r}}fixAll()});
+})();</script>
+<script>if(/\/$/.test(location.pathname))location.replace("index.html"+location.search+location.hash)</script>
 <script>(function(){var I=window.Image;if(I.__afq)return;var PH="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";function J(w,h){var im=arguments.length?new I(w,h):new I();try{im.crossOrigin="anonymous"}catch(e){}im.addEventListener("error",function(){if(!im.__fb&&String(im.src).indexOf("data:")!==0){im.__fb=1;im.src=PH}});return im}J.prototype=I.prototype;J.__afq=1;window.Image=J})();(function(){document.addEventListener("click",function(e){var im=e.target;if(!im||im.tagName!="IMG"||!im.closest||!im.closest("#grid .card"))return;var src=im.currentSrc||im.src;if(!src)return;var cd=im.closest(".card"),nm=cd&&cd.querySelector(".n")?cd.querySelector(".n").textContent:"";var o=document.createElement("div");o.id="afqiv";o.style.cssText="position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;box-sizing:border-box";var i2=document.createElement("img");i2.src=src;i2.style.cssText="max-width:100%;max-height:82vh;object-fit:contain;border-radius:8px;background:#fff";var t=document.createElement("div");t.textContent=nm;t.style.cssText="color:#fff;font:600 16px system-ui,sans-serif;margin-top:10px;text-align:center;direction:rtl";var x=document.createElement("div");x.textContent="✕";x.style.cssText="position:absolute;top:10px;left:14px;color:#fff;font-size:30px";o.appendChild(x);o.appendChild(i2);o.appendChild(t);o.onclick=function(){o.remove()};document.body.appendChild(o)},true)})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
