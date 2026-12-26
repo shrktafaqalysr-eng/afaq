@@ -2216,7 +2216,7 @@ var _acVSbx27=acVSbx;acVSbx=function(){var h=_acVSbx27();Object.keys(AC.sbox||{}
 </script>
 <script>
 /* ===== برنامج المدير كأيقونة على الإنترنت (نسخة وحدة، تتحدث بدون ملفات) ===== */
-var AC_VER="v191";
+var AC_VER="v192";
 var AC_ONLINE=/^https?:$/.test(location.protocol)&&/\/admin\/?(index\.html)?$/.test(location.pathname);
 function acAdmUrl(){if(AC_ONLINE)return location.origin+location.pathname.replace(/index\.html$/,"");return siteUrl()+"admin/"}
 function acAdmTransform(t){var shim='<script>(function(){var P="adm:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,k=S.key;S.getItem=function(x){return g.call(this,P+x)};S.setItem=function(x,v){return s.call(this,P+x,v)};S.removeItem=function(x){return r.call(this,P+x)};S.clear=function(){for(var i=this.length-1;i>=0;i--){var q=k.call(this,i);if(q&&q.indexOf(P)==0)r.call(this,q)}}})()<\/script><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#14110b"><link rel="apple-touch-icon" href="../icon-180.png">';
@@ -4459,7 +4459,7 @@ async function acFbBackup(manual){
   var d=new Date(),id=d.getFullYear()+"-"+acP2(d.getMonth()+1)+"-"+acP2(d.getDate())+"_"+acP2(d.getHours())+acP2(d.getMinutes())+acP2(d.getSeconds())+"_"+Math.random().toString(36).slice(2,6);/* لاحقة عشوائية: نسختين بنفس الثانية ما تتداخل */
   for(var i=0;i<n;i++)await acFbReq("PATCH","/bk/"+id+"/p/"+i,acFbF({d:s.slice(i*C,(i+1)*C)}));
   var ni=0,ne=0;try{ni=invs().length}catch(e){}try{ne=AC.ent.length}catch(e){}
-  await acFbReq("PATCH","/bk/"+id,acFbF({t:Date.now(),n:n,sz:raw.length,cz:ct.length,z:z?1:0,iv:acB64(iv),v:1,dev:acFbDev(),ni:ni,ne:ne,app:"v191",m:manual?1:0}));
+  await acFbReq("PATCH","/bk/"+id,acFbF({t:Date.now(),n:n,sz:raw.length,cz:ct.length,z:z?1:0,iv:acB64(iv),v:1,dev:acFbDev(),ni:ni,ne:ne,app:"v192",m:manual?1:0}));
   acFbSet({last:Date.now(),lsz:raw.length,lid:id,lerr:null,lerrT:null});
   try{await acFbPrune()}catch(e){}
   return{id:id,sz:raw.length,cz:ct.length,n:n}
@@ -8836,6 +8836,20 @@ var _acJD190=acJobData;acJobData=function(r){var d=_acJD190.apply(this,arguments
 /* فتح الفاتورة وحفظها بالمحرر ما يمسح ملاحظات المواد */
 var _saveInv190=saveInv;saveInv=function(){var no=curNo,old=null;try{if(curInv&&no)old=(invs().filter(function(x){return x.no==no})[0]||{}).rows}catch(e){}var res=_saveInv190.apply(this,arguments);
  try{if(old&&old.some(function(x){return x.rn})){var L=invs(),r=L.filter(function(x){return x.no==curNo})[0];if(r){var ch=0;(r.rows||[]).forEach(function(x){var o=old.filter(function(y){return y.id==x.id&&y.rn})[0];if(o&&x.rn!=o.rn){x.rn=o.rn;ch=1}});if(ch)localStorage.setItem("afaq_inv",JSON.stringify(L))}}}catch(e){}return res};
+
+</script>
+<script>
+/* v192: ربط مادة/زبون من الإداري بالبحث (مو بس الاقتراحات) */
+function acIsSrch(inp,k,key){var q=String(inp.value||"").trim(),box=inp.nextElementSibling;if(!box)return;if(q.length<2){box.innerHTML="";return}
+ var L=k=="p"?all():AC.cus.filter(function(x){return x.k!="s"}),R=[];
+ L.forEach(function(x){var s=0;try{s=acSScore(x.n,q)}catch(e){s=acSN(x.n).indexOf(acSN(q))>=0?1:0}if(s>0)R.push([s,x])});
+ R.sort(function(a,b){return b[0]-a[0]});R=R.slice(0,12);
+ box.innerHTML=R.length?R.map(function(r){var x=r[1];return '<button class="btn g" style="width:auto;padding:4px 10px;font-size:13px;margin:3px" onclick="'+(k=="p"?"acIsSetP":"acIsSetC")+'(\''+acJsq(key)+'\',\''+x.id+'\')">✔ '+acE(x.n)+'</button>'}).join(""):'<span style="color:var(--mu);font-size:13px">ما لكيت — جرّب كلمة ثانية</span>'}
+var _acIsNeedList192=acIsNeedList;acIsNeedList=function(){_acIsNeedList192.apply(this,arguments);try{var b=document.getElementById("acisneed");if(!b)return;
+ b.querySelectorAll(":scope > div").forEach(function(d){var btn=d.querySelector("button[onclick^='acIsSetP'],button[onclick^='acIsSetC']");if(!btn||d.querySelector(".acissr"))return;
+  var m=/^(acIsSetP|acIsSetC)\('((?:\\'|[^'])*)'/.exec(btn.getAttribute("onclick"));if(!m)return;var k=m[1]=="acIsSetP"?"p":"c",key=m[2].replace(/\\'/g,"'");
+  d.insertAdjacentHTML("beforeend",'<div class="acissr" style="margin-top:6px"><input placeholder="🔍 ابحث عن '+(k=="p"?"المادة":"الزبون")+' بسستمك…" data-k="'+k+'" style="width:100%;margin:0" oninput="acIsSrch(this,this.dataset.k,this.dataset.key)"><div></div></div>');
+  d.querySelector(".acissr input").dataset.key=key})}catch(e){}};
 
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})</script></body>
