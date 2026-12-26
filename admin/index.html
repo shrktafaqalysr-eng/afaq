@@ -2216,7 +2216,7 @@ var _acVSbx27=acVSbx;acVSbx=function(){var h=_acVSbx27();Object.keys(AC.sbox||{}
 </script>
 <script>
 /* ===== برنامج المدير كأيقونة على الإنترنت (نسخة وحدة، تتحدث بدون ملفات) ===== */
-var AC_VER="v187";
+var AC_VER="v188";
 var AC_ONLINE=/^https?:$/.test(location.protocol)&&/\/admin\/?(index\.html)?$/.test(location.pathname);
 function acAdmUrl(){if(AC_ONLINE)return location.origin+location.pathname.replace(/index\.html$/,"");return siteUrl()+"admin/"}
 function acAdmTransform(t){var shim='<script>(function(){var P="adm:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,k=S.key;S.getItem=function(x){return g.call(this,P+x)};S.setItem=function(x,v){return s.call(this,P+x,v)};S.removeItem=function(x){return r.call(this,P+x)};S.clear=function(){for(var i=this.length-1;i>=0;i--){var q=k.call(this,i);if(q&&q.indexOf(P)==0)r.call(this,q)}}})()<\/script><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#14110b"><link rel="apple-touch-icon" href="../icon-180.png">';
@@ -4459,7 +4459,7 @@ async function acFbBackup(manual){
   var d=new Date(),id=d.getFullYear()+"-"+acP2(d.getMonth()+1)+"-"+acP2(d.getDate())+"_"+acP2(d.getHours())+acP2(d.getMinutes())+acP2(d.getSeconds())+"_"+Math.random().toString(36).slice(2,6);/* لاحقة عشوائية: نسختين بنفس الثانية ما تتداخل */
   for(var i=0;i<n;i++)await acFbReq("PATCH","/bk/"+id+"/p/"+i,acFbF({d:s.slice(i*C,(i+1)*C)}));
   var ni=0,ne=0;try{ni=invs().length}catch(e){}try{ne=AC.ent.length}catch(e){}
-  await acFbReq("PATCH","/bk/"+id,acFbF({t:Date.now(),n:n,sz:raw.length,cz:ct.length,z:z?1:0,iv:acB64(iv),v:1,dev:acFbDev(),ni:ni,ne:ne,app:"v187",m:manual?1:0}));
+  await acFbReq("PATCH","/bk/"+id,acFbF({t:Date.now(),n:n,sz:raw.length,cz:ct.length,z:z?1:0,iv:acB64(iv),v:1,dev:acFbDev(),ni:ni,ne:ne,app:"v188",m:manual?1:0}));
   acFbSet({last:Date.now(),lsz:raw.length,lid:id,lerr:null,lerrT:null});
   try{await acFbPrune()}catch(e){}
   return{id:id,sz:raw.length,cz:ct.length,n:n}
@@ -8625,6 +8625,178 @@ try{var _bkLoad187=bkLoad;bkLoad=function(inp){try{var f=inp&&inp.files&&inp.fil
 acSfGet("audit").then(function(a){if(Array.isArray(a)&&!ACSF.au0&&!ACSF.A.length)ACSF.A=a});
 /* إصلاح: دالتين باسم acP2 (وحدة للتاريخ ووحدة للأرقام) — الثانية غطّت الأولى فصارت أسماء النسخ السحابية «2026-12-1» وترتيبها يخربط وممكن ينمسح الجديد بدل القديم */
 (function(){try{["acFbBackup","acFbPrune"].forEach(function(n){var f=window[n];if(typeof f!="function")return;var t=f.toString();if(t.indexOf("acP2(")<0)return;window[n]=(0,eval)("("+t.replace(/acP2\(/g,"acSfP(")+")")})}catch(e){}})();
+
+</script>
+<script>
+/* v188: 🔄 مزامنة تلقائية من الإداري (اتجاه واحد: الإداري ← المدير، قراءة فقط)
+   - سكربت على اللابتوب (sync.ps1) يقرا الإداري كل دقيقة ويكتب out\idr_sync.json
+   - المدير يقرا الملف من المجلد (تختاره مرة وحدة) ويطبّق: فواتير البيع/المردود/الشراء + القبض والصرف على حسابات الزبائن
+   - كل قيد بالإداري = «سند» برقمه؛ إذا تعدّل يتعدّل هنا، وإذا انحذف ينحذف هنا (تلقائي)
+   - فواتير البيع تنرسل للمجهزين تلقائياً
+   - زبائن تختارهم (مثلاً زبائن الدولار) ما يتزامنون أبداً */
+var ACIS={busy:0,last:null,err:"",dirNeed:0,lastAt:"",jq:[],jbusy:0};
+function acIsS(){AC.ids=AC.ids||{};var S=AC.ids;S.v=S.v||{};S.x=S.x||{};S.wn=S.wn||{};return S}
+function acIsH(s){var h=2166136261,h2=5381;for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);h^=c;h=Math.imul(h,16777619);h2=(Math.imul(h2,33)+c)|0}return(h>>>0).toString(36)+(h2>>>0).toString(36)}
+function acIsN(v){var n=+v;return isFinite(n)?n:0}
+function acIsD(v){return String(v||"").slice(0,10)}
+function acIsT(v){return String(v==null?"":v).replace(/\s+/g," ").trim()}
+var ACIS_K={4:"sale",5:"sret",1:"pur"};
+/* أدوات الاستيراد القديم تحتاج acIdr — نستعملها بدون ما نخرب جلسة استيراد يدوي مفتوحة */
+function acIsWith(fn){var sv=acIdr;if(!acIdr)acIdr={src:[],ov:{p:{},c:{},w:{}}};try{return fn()}finally{if(!sv)acIdr=null}}
+
+/* ---- تحويل بيانات الإداري إلى «سندات» ---- */
+function acIsModel(D){var A={},M={},B={},LB={},V={};
+ (D.acc||[]).forEach(function(a){A[a.Seq]=a});(D.mat||[]).forEach(function(m){M[m.Seq]=m});(D.bills||[]).forEach(function(b){B[b.Seq]=b});
+ (D.lines||[]).forEach(function(l){(LB[l.BillSeq]=LB[l.BillSeq]||[]).push(l)});
+ (D.jl||[]).forEach(function(j){var k="v"+j.Num;(V[k]=V[k]||{k:k,num:j.Num,L:[]}).L.push(j)});
+ var isCus=function(s){var a=A[s];return !!(a&&/^121/.test(String(a.Num||""))&&!(+a.SubCount>0))},isBox=function(s){var a=A[s];return !!(a&&/^13/.test(String(a.Num||"")))},nm=function(s){var a=A[s];return a?acIsT(a.Name1):"?"};
+ Object.keys(V).forEach(function(k){var v=V[k];v.L.sort(function(a,b){return a.Seq-b.Seq});v.d=acIsD(v.L[0].Date);
+  var bs=0;v.L.forEach(function(j){if(+j.BillSeq>0)bs=+j.BillSeq});v.bill=bs&&B[bs]?B[bs]:null;v.bl=bs?(LB[bs]||[]).slice().sort(function(a,b){return a.Seq-b.Seq}):[];
+  v.h=acIsH(JSON.stringify([v.L.map(function(j){return[j.Seq,j.Date,j.Acc,j.Dept,j.Am,j.Curr,j.BillSeq,j.Exp1,j.Two]}),v.bill?[v.bill.Num,v.bill.Kind,v.bill.Date,v.bill.Two,v.bill.Total,v.bill.DisCnt]:0,v.bl.map(function(l){return[l.Mat,l.Quant,l.Price,l.Mst]})]))});
+ return{A:A,M:M,V:V,isCus:isCus,isBox:isBox,nm:nm}}
+
+/* يحسب شنو لازم ينعمل لكل سند — بدون ما يغيّر شي */
+function acIsPlan(X){var S=acIsS(),P=[];
+ Object.keys(X.V).forEach(function(k){var v=X.V[k],o={k:k,v:v,h:v.h,d:v.d,st:"ok",why:[],kind:null};P.push(o);
+  if(v.L.some(function(j){return +j.Curr>0})){o.st="skip";o.why.push("دولار");return}
+  var CL=v.L.filter(function(j){return X.isCus(j.Acc)});
+  var ex=CL.filter(function(j){return S.x[j.Acc]});CL=CL.filter(function(j){return !S.x[j.Acc]});
+  var b=v.bill,it=b?ACIS_K[+b.Kind]:null;
+  if(b&&it&&X.isCus(b.Two)){if(S.x[b.Two]){o.st="skip";o.why.push("زبون مستثنى");return}
+   o.kind="inv";o.it=it;o.cu=X.nm(b.Two);o.cacc=b.Two;var s=it=="sale"?1:-1,cash=0,net=0,other=[];
+   CL.forEach(function(j){var dk=(j.Dept===true||j.Dept=="True"?1:-1)*acIsN(j.Am);if(j.Acc!=b.Two){other.push(j);return}net+=s*dk;if(X.isBox(j.Two))cash+=-s*dk});
+   var g=Math.round(acIsN(b.Total)),gross=net+cash;o.g=g;o.paid=Math.round(cash);o.disc=Math.round(g-gross);
+   o.L=v.bl.map(function(l){var m=X.M[l.Mat]||{};return{code:acIsT(m.Num)||("s:"+l.Mat),n:acIsT(m.Name1)||("مادة "+l.Mat),w:"مخزن الإداري "+(l.Mst||1),mst:+l.Mst||1,q:acIsN(l.Quant),pr:acIsN(l.Price),a:Math.round(acIsN(l.Quant)*acIsN(l.Price))}});
+   if(!o.L.length){o.st="need";o.why.push("فاتورة بدون مواد")}
+   /* سطور زبائن ثانيين بنفس السند (نادر) تنسجل قيود عادية */
+   o.extra=other.map(function(j){return acIsLine(X,j,v)});return}
+  if(!CL.length){o.st="skip";o.why.push(ex.length?"زبون مستثنى":"ما يخص الزبائن");return}
+  o.kind="ent";o.E=CL.map(function(j){return acIsLine(X,j,v)})});
+ return P}
+function acIsLine(X,j,v){var dk=(j.Dept===true||j.Dept=="True"?1:-1)*acIsN(j.Am);return{acc:j.Acc,cu:X.nm(j.Acc),amt:Math.round(dk),box:X.isBox(j.Two),other:X.nm(j.Two),ds:acIsT(j.Exp1),d:acIsD(j.Date),seq:j.Seq}}
+
+/* ---- الربط (زبون/مادة/مخزن) ---- */
+function acIsCus(n,sup){return acIsWith(function(){var c=acIdrCus(n,sup);return c==="new"?null:c})}
+function acIsProd(code,n){return acIsWith(function(){var p=acIdrProd(code,n);return p==="new"?null:p})}
+function acIsWh(mst){var S=acIsS(),w=S.wn[mst];if(w&&acWh(w))return w;if(AC.wh&&AC.wh.length==1)return AC.wh[0].id;return null}
+function acIsResolve(o){o.why=o.why.filter(function(w){return w=="فاتورة بدون مواد"});if(o.st=="skip")return o;o.st=o.why.length?"need":"ok";
+ if(o.kind=="inv"){var sup=o.it=="pur"||o.it=="pret";o.cid=acIsCus(o.cu,sup);if(!o.cid)o.why.push("زبون");
+  o.L.forEach(function(l){l.pid=acIsProd(l.code,l.n);if(!l.pid&&o.why.indexOf("مواد")<0)o.why.push("مواد");l.wid=acIsWh(l.mst);if(!l.wid&&o.why.indexOf("مخزن")<0)o.why.push("مخزن")});
+  (o.extra||[]).forEach(function(e){e.cid=acIsCus(e.cu,false);if(!e.cid&&o.why.indexOf("زبون")<0)o.why.push("زبون")})}
+ else if(o.kind=="ent")o.E.forEach(function(e){e.cid=acIsCus(e.cu,false);if(!e.cid&&o.why.indexOf("زبون")<0)o.why.push("زبون")});
+ if(o.why.length)o.st="need";return o}
+
+/* ---- التراجع عن سند سابق ---- */
+function acIsUndo(r){if(!r)return;if(r.ents&&r.ents.length){var E={};r.ents.forEach(function(id){E[id]=1});AC.ent=AC.ent.filter(function(e){return !E[e.id]})}
+ if(r.inv){var no=String(r.inv);if(!r.keepInv){try{localStorage.setItem("afaq_inv",JSON.stringify(invs().filter(function(x){return String(x.no)!==no})))}catch(e){}
+   AC.ent=AC.ent.filter(function(e){return e.src!="inv:"+no});AC.mv=(AC.mv||[]).filter(function(m){return m.src!="inv:"+no});acIsJobQ({del:no})}}}
+
+/* ---- التطبيق ---- */
+function acIsApplyInv(o,keep){var c=acCusBy(o.cid),no=ACIDR_P[o.it]+o.v.bill.Num,L=invs().filter(function(x){return String(x.no)!==no}),wh0=o.L[0].wid,rows=[];
+ o.L.forEach(function(l){var p=acP(l.pid);if(!p)return;var r={id:l.pid,n:p.n,c:l.q,u:p.unit||"",a:l.a,q:0,o:l.q&&Math.abs(l.a/l.q-(+p.p1||0))>0.5?Math.round(l.a/l.q*100)/100:null};if(l.wid&&l.wid!=wh0)r.w=l.wid;var k=typeof acKit=="function"?acKit(l.pid):null;if(k)r.kit=k.map(function(z){return{p:z.p,q:z.q}});rows.push(r)});
+ var R2=[];rows.forEach(function(x){var e=R2.filter(function(z){return z.id==x.id&&(z.w||"")==(x.w||"")})[0];if(e){e.c=Math.round((e.c+x.c)*1000)/1000;e.a+=x.a;e.o=e.c?Math.round(e.a/e.c*100)/100:null}else R2.push(x)});
+ var sum=R2.reduce(function(t,z){return t+z.a},0);if(R2.length&&sum!==o.g){R2[R2.length-1].a+=o.g-sum;var lr=R2[R2.length-1];lr.o=lr.c?Math.round(lr.a/lr.c*100)/100:null}
+ var disc=o.disc,g=o.g;if(disc<0){R2[R2.length-1].a+=-disc;g+=-disc;disc=0}
+ var old=invs().filter(function(x){return String(x.no)===no})[0];
+ var r={no:no,d:Date.parse(o.d+"T12:00:00")||Date.now()};r.cust=c?c.n:o.cu;r.cid=c?c.id:null;r.nt="فاتورة الإداري "+o.v.bill.Num;r.rows=R2;r.tot=R2.reduce(function(t,z){return t+z.c},0);r.g=g;
+ r.disc=disc;r.dv=disc?String(disc):"";r.dt="a";r.it=o.it;r.paid=o.paid;r.exp=[];r.wh=wh0;r.idr={no:String(o.v.bill.Num),sync:1};
+ if(old){["gov","nql","jq","st","ph"].forEach(function(f){if(old[f]!=null)r[f]=old[f]})}
+ L.unshift(r);localStorage.setItem("afaq_inv",JSON.stringify(L));
+ var ok=false;try{ok=acIdrPost(r,c)}catch(e){console.log(e)}if(!ok){localStorage.setItem("afaq_inv",JSON.stringify(invs().filter(function(x){return String(x.no)!==no})));return null}
+ if(o.it=="sale")acIsJobQ({send:no,upd:!!old});return no}
+function acIsApplyEnt(e,v,vk){var c=acCusBy(e.cid);if(!c)return null;var box=acCash("IQD"),ds=(e.ds?e.ds+" — ":"")+"الإداري "+v.num,x;
+ if(e.box){var val=-e.amt;x=acAdd(val>0?"rc":"py",e.d,ds,acDBLines(box,"IQD","p:"+c.id,val),"idrs:"+vk);x.db=1}
+ else{x=acAdd("jv",e.d,ds+" (مقابل: "+e.other+")",acCusLines(c.id,"IQD",e.amt,"32"),"idrs:"+vk)}
+ x.idr=1;return x.id}
+function acIsApply(o){var S=acIsS(),rec={h:o.h,d:o.d,st:o.st,why:o.why.slice(),ents:[],inv:null,t:Date.now(),acc:acIsAccs(o)};
+ if(o.st!="ok"){S.v[o.k]=rec;return rec}
+ if(o.kind=="inv"){var no=acIsApplyInv(o);if(!no){rec.st="need";rec.why=["تعذر الحفظ"];S.v[o.k]=rec;return rec}rec.inv=no;(o.extra||[]).forEach(function(e){var id=acIsApplyEnt(e,o.v,o.k);if(id)rec.ents.push(id)})}
+ else o.E.forEach(function(e){var id=acIsApplyEnt(e,o.v,o.k);if(id)rec.ents.push(id)});
+ S.v[o.k]=rec;return rec}
+
+function acIsAccs(o){var a={};if(o.cacc)a[o.cacc]=1;(o.E||o.extra||[]).forEach(function(e){a[e.acc]=1});if(o.v)o.v.L.forEach(function(j){a[j.Acc]=1});return Object.keys(a).map(Number)}
+/* ---- الدورة الكاملة ---- */
+function acIsRun(D,opt){opt=opt||{};var S=acIsS(),res={add:0,upd:0,del:0,need:0,skip:0,same:0};if(!D||!D.jl)return res;
+ if(S.cut&&D.cutoff&&S.cut!=D.cutoff){/* تغيّر تاريخ البداية: السندات القديمة قبل التاريخ الجديد تبقى مثل ما هي */}S.cut=D.cutoff||S.cut;
+ var X=acIsModel(D),P=acIsPlan(X),seen={},ch=0;
+ P.forEach(function(o){seen[o.k]=1;var r=S.v[o.k];if(r&&r.h===o.h&&r.st=="ok"){res.same++;return}
+  acIsResolve(o);
+  if(r&&r.h===o.h&&r.st===o.st&&o.st!="ok"&&JSON.stringify(r.why)==JSON.stringify(o.why)){if(o.st=="need")res.need++;else res.skip++;return}
+  /* موجودة من استيراد يدوي قبل (بنفس الرقم) وما إلها سجل هنا ← ما نكررها */
+  if(!r&&o.kind=="inv"&&o.st=="ok"){var no=ACIDR_P[o.it]+o.v.bill.Num;if(invs().some(function(x){return String(x.no)===no&&!(x.idr&&x.idr.sync)})){S.v[o.k]={h:o.h,d:o.d,st:"dup",why:["مستوردة يدوياً"],ents:[],inv:null,t:Date.now(),acc:acIsAccs(o)};res.skip++;ch=1;return}}
+  if(r&&r.st=="ok"){acIsUndo({ents:r.ents,inv:r.inv,keepInv:o.kind=="inv"&&o.st=="ok"&&r.inv==ACIDR_P[o.it]+o.v.bill.Num});}
+  var nr=acIsApply(o);ch=1;if(nr.st=="ok"){if(r&&r.st=="ok")res.upd++;else res.add++}else if(nr.st=="need")res.need++;else res.skip++});
+ /* انحذف بالإداري */
+ Object.keys(S.v).forEach(function(k){if(seen[k])return;var r=S.v[k];if(D.cutoff&&r.d&&r.d<D.cutoff)return;if(r.st=="ok"){acIsUndo(r);res.del++}delete S.v[k];ch=1});
+ S.last={at:D.at||"",h:D.h||"",res:res,t:Date.now()};
+ if(ch){acSave();try{acSaveNow()}catch(e){}try{acDirty()}catch(e){}try{renderList();renderGrid()}catch(e){}}
+ return res}
+
+/* ---- إرسال التجهيز (طابور، واحد واحد) ---- */
+function acIsJobQ(j){ACIS.jq.push(j);setTimeout(acIsJobRun,50)}
+async function acIsJobRun(){if(ACIS.jbusy)return;ACIS.jbusy=1;try{while(ACIS.jq.length){var j=ACIS.jq.shift();
+  try{if(typeof acDOK!="function"||!acDOK())continue;
+   if(j.del){var x=AJ&&AJ[j.del];if(x&&x.sha){await acDDel("jobs/"+j.del+".json",x.sha);delete AJ[j.del];localStorage.setItem("afaq_jobs",JSON.stringify(AJ))}}
+   else if(j.send){if(AJ&&AJ[j.send])await acJobPush(j.send);else await acJobPush(j.send,true)}}catch(e){ACIS.err="التجهيز: "+(typeof acDErr=="function"?acDErr(e):e)}}}
+ finally{ACIS.jbusy=0;try{acJobUI()}catch(e){}try{acBellUI()}catch(e){}}}
+
+/* ---- قراءة الملف من المجلد ---- */
+function acIsHub(){try{if(typeof acF2VOn=="function"&&acF2VOn())return false;if(typeof acF2YSide=="function"&&acF2YSide())return false}catch(e){}return true}
+async function acIsDir(){try{return await acSfGet("idrdir")}catch(e){return null}}
+async function acIsPick(){if(!window.showDirectoryPicker){msg("استعمل Chrome أو Edge على اللابتوب");return}
+ try{var h=await window.showDirectoryPicker({id:"afaqidr",mode:"read"});await acSfPut("idrdir",h);acSfLS("afaq_is_dirn",h.name);ACIS.dirNeed=0;await acIsTick(1)}catch(e){if(e&&e.name!="AbortError")msg("تعذر اختيار المجلد")}acIsRe()}
+async function acIsRead(gesture){var h=await acIsDir();if(!h)return{err:"nodir"};var p=await h.queryPermission({mode:"read"});
+ if(p!="granted"){if(!gesture){ACIS.dirNeed=1;return{err:"perm"}}p=await h.requestPermission({mode:"read"});if(p!="granted"){ACIS.dirNeed=1;return{err:"perm"}}}ACIS.dirNeed=0;
+ var fh;try{fh=await h.getFileHandle("idr_sync.json")}catch(e){try{var o=await h.getDirectoryHandle("out");fh=await o.getFileHandle("idr_sync.json")}catch(e2){return{err:"nofile"}}}
+ var f=await fh.getFile();return{f:f,txt:await f.text()}}
+async function acIsTick(gesture){if(ACIS.busy||window.AC_ARCV)return;if(typeof acDataReady=="function"&&!acDataReady())return;if(!acIsHub()){ACIS.err="هذا الجهاز مو الجهاز الرئيسي — المزامنة تشتغل على الجهاز الرئيسي بس";return}
+ ACIS.busy=1;try{var r=await acIsRead(gesture);if(r.err){ACIS.err={nodir:"",perm:"المتصفح يريد إذن للمجلد — اضغط «حدّث هسه»",nofile:"ما لكيت ملف idr_sync.json — تأكد إن السكربت شغّال"}[r.err];return}
+  var D=JSON.parse(r.txt);ACIS.lastAt=D.at||"";var age=D.at?(Date.now()-Date.parse(D.at))/60000:0;
+  var S=acIsS();if(S.last&&S.last.h===D.h&&!gesture){ACIS.err=age>10?"آخر قراءة من الإداري قبل "+Math.round(age)+" دقيقة — السكربت واكف؟":"";return}
+  ACIS.last=acIsRun(D);ACIS.err=age>10?"آخر قراءة من الإداري قبل "+Math.round(age)+" دقيقة — السكربت واكف؟":"";
+  var R=ACIS.last;if(R.add||R.upd||R.del)msg("🔄 الإداري: "+(R.add?R.add+" جديد ":"")+(R.upd?R.upd+" تعدّل ":"")+(R.del?R.del+" انحذف":""))}
+ catch(e){ACIS.err="خطأ: "+(e&&e.message||e)}finally{ACIS.busy=0;acIsHomeUpd();if(String(acView||"")=="idrs")acR()}}
+setTimeout(function(){acIsTick(0)},25000);setInterval(function(){acIsTick(0)},60000);
+
+/* ---- الواجهة ---- */
+function acIsRe(){if(String(acView||"").indexOf("idrs")==0)acR()}
+function acIsStat(){var S=acIsS(),need=0;Object.keys(S.v).forEach(function(k){if(S.v[k].st=="need")need++});var on=!!acSfLS("afaq_is_dirn");
+ return{on:on,need:need,txt:!on?"ما مربوطة":ACIS.err?"⚠ "+ACIS.err:need?"⚠ "+need+" تحتاج ربط":"✅ شغّالة"+(ACIS.lastAt?" · "+ACIS.lastAt.slice(11,16):"")}}
+function acIsHomeUpd(){try{var b=document.getElementById("acish");if(!b)return;var s=acIsStat();b.querySelector("small").textContent=s.txt;b.style.outline=s.on&&(ACIS.err||s.need)?"2px solid #e6a100":""}catch(e){}}
+if(typeof acHome=="function"){var _acHome188=acHome;acHome=function(){var r=_acHome188.apply(this,arguments);try{var s=document.getElementById("s5");if(s&&!document.getElementById("acish")){var a=document.getElementById("acsfh")||document.getElementById("acfbh");var h='<button class="hm" id="acish" onclick="tab(4);acGo(\'idrs\')"><span class="hi">🔄</span><b>مزامنة الإداري</b><small></small></button>';if(a)a.insertAdjacentHTML("afterend",h)}acIsHomeUpd()}catch(e){}return r}}
+function acIsX(seq,on){var S=acIsS();if(on)S.x[seq]=1;else delete S.x[seq];Object.keys(S.v).forEach(function(k){var r=S.v[k];if(r.st!="ok"||(r.acc||[]).indexOf(+seq)>=0)r.h="x"});acSave();if(S.last)S.last.h="";acIsTick(1)}
+function acIsSetWn(mst,id){var S=acIsS();if(id)S.wn[mst]=id;else delete S.wn[mst];acSave();acIsRetry()}
+function acIsSetP(code,id){if(id==="new"){var p=ACIS.np&&ACIS.np[code];if(!p)return;id=acIdrNewProd(p)}acIdm().p[code]=id;acSave();acIsRetry()}
+function acIsSetC(n,id){if(id==="new"){var o={id:acId(),k:"c",n:n,ph:"",nt:"من الإداري",ts:Date.now()};AC.cus.push(o);id=o.id}acIdm().c[n]=id;acSave();acIsRetry()}
+function acIsRetry(){var S=acIsS();Object.keys(S.v).forEach(function(k){if(S.v[k].st=="need")S.v[k].h="x"});if(S.last)S.last.h="";acIsTick(1)}
+var ACISV={q:"",tab:"st"};
+async function acIsLoadModel(){var r=await acIsRead(0);if(r.err)return null;try{return JSON.parse(r.txt)}catch(e){return null}}
+function acVIs(){var S=acIsS(),st=acIsStat(),dn=acSfLS("afaq_is_dirn"),h='<h3 style="margin:6px 4px">🔄 مزامنة تلقائية من الإداري</h3>';
+ h+='<div class="kp" style="font-size:13.5px;color:var(--mu)">الإداري ← المدير بس (قراءة فقط، ما يكتب بالإداري شي). كل دقيقة: الفواتير الجديدة تنضاف وتنرسل للمجهزين، والمعدّلة تتعدّل، والمحذوفة تنحذف. القبض والصرف على الزبائن ينضاف للصندوق. يبدي من <b>'+acE(S.cut||"—")+'</b>.</div>';
+ h+='<div class="kp"><b>الحالة:</b> '+acE(st.txt)+(S.last&&S.last.res?'<div style="font-size:13px;margin-top:4px">آخر دورة: '+acE(String(S.last.at||"").replace("T"," "))+' — جديد '+S.last.res.add+' · تعدّل '+S.last.res.upd+' · انحذف '+S.last.res.del+' · ينتظر ربط '+S.last.res.need+'</div>':'')+
+  '<div style="margin-top:8px"><button class="btn" onclick="acIsPick()">'+(dn?"📁 غيّر المجلد ("+acE(dn)+")":"📁 اختار مجلد edari_export")+'</button>'+(dn?' <button class="btn g" onclick="acIsTick(1)">حدّث هسه</button>':'')+'</div></div>';
+ var V=Object.keys(S.v).map(function(k){var r=S.v[k];r.k=k;return r}),need=V.filter(function(r){return r.st=="need"});
+ if(need.length)h+='<div class="kp" style="border:2px solid #e6a100"><b>⚠ '+need.length+' سند ينتظر ربط</b><div id="acisneed" style="margin-top:6px">⏳</div></div>';
+ /* المخازن */
+ var whs=(AC.wh||[]);if(whs.length>1)h+='<div class="kp"><b>🏬 مخازن الإداري</b><div style="font-size:12.5px;color:var(--mu)">بالإداري المخازن أرقام. اختار شنو يقابل كل رقم بسستمك:</div>'+[1,2,3,4].map(function(m){return '<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><span style="flex:1">مخزن الإداري '+m+'</span><select style="flex:1" onchange="acIsSetWn('+m+',this.value)"><option value="">— اختار —</option>'+whs.map(function(w){return '<option value="'+w.id+'"'+(S.wn[m]==w.id?" selected":"")+'>'+acE(w.n)+'</option>'}).join("")+'</select></div>'}).join("")+'</div>';
+ h+='<div class="kp"><b>🚫 زبائن ما يتزامنون</b> <span style="font-size:12.5px;color:var(--mu)">(مثلاً زبائن الدولار — تكتب فواتيرهم بسستمك بس)</span><input id="acisq" placeholder="🔍 ابحث عن زبون بالإداري" value="'+acE(ACISV.q)+'" oninput="ACISV.q=this.value;acIsXList()" style="width:100%;margin-top:6px"><div id="acisx" style="max-height:340px;overflow:auto;margin-top:6px">⏳</div></div>';
+ var ok=V.filter(function(r){return r.st=="ok"}).sort(function(a,b){return b.t-a.t}).slice(0,30);
+ if(ok.length)h+='<details class="kp"><summary style="cursor:pointer"><b>آخر ما تزامن</b> ('+V.filter(function(r){return r.st=="ok"}).length+')</summary>'+ok.map(function(r){return '<div style="font-size:13px;padding:2px 0">'+acE(r.d)+' — '+(r.inv?'🧾 '+acE(r.inv):'💵 سند '+acE(r.k.slice(1)))+'</div>'}).join("")+'</details>';
+ setTimeout(acIsFill,0);return h}
+var ACISM=null;
+async function acIsFill(){ACISM=await acIsLoadModel();acIsXList();acIsNeedList()}
+function acIsXList(){var b=document.getElementById("acisx");if(!b)return;if(!ACISM){b.innerHTML='<span style="color:var(--mu)">بعد ما تربط المجلد تطلع أسماء زبائن الإداري هنا</span>';return}
+ var S=acIsS(),q=acSN(ACISV.q),L=(ACISM.acc||[]).filter(function(a){return /^121/.test(String(a.Num||""))&&!(+a.SubCount>0)}).filter(function(a){return !q||acSN(a.Name1).indexOf(q)>=0}).sort(function(a,b){return (S.x[b.Seq]?1:0)-(S.x[a.Seq]?1:0)||String(a.Name1).localeCompare(String(b.Name1),"ar")});
+ var nx=Object.keys(S.x).length;b.innerHTML='<div style="font-size:12.5px;margin-bottom:4px">مستثنى: <b>'+nx+'</b></div>'+L.slice(0,300).map(function(a){return '<label style="display:flex;gap:8px;align-items:center;padding:5px 2px;border-bottom:1px solid var(--ln,#eee)"><input type="checkbox"'+(S.x[a.Seq]?" checked":"")+' onchange="acIsX('+(+a.Seq)+',this.checked)"><span>'+acE(acIsT(a.Name1))+'</span></label>'}).join("")+(L.length>300?'<div style="color:var(--mu)">… ابحث حتى تلكى الباقين</div>':'')}
+function acIsNeedList(){var b=document.getElementById("acisneed");if(!b)return;if(!ACISM){b.textContent="";return}
+ var X=acIsModel(ACISM),P=acIsPlan(X).map(acIsResolve).filter(function(o){return o.st=="need"}),PN={},CN={};ACIS.np={};
+ P.forEach(function(o){if(o.kind=="inv"){if(!o.cid)CN[o.cu]=1;o.L.forEach(function(l){if(!l.pid){PN[l.code]={code:l.code,n:l.n,pr:l.pr};ACIS.np[l.code]=PN[l.code]}})}(o.E||o.extra||[]).forEach(function(e){if(!e.cid)CN[e.cu]=1})});
+ var h='';Object.keys(CN).forEach(function(n){var sg=acIdrSug(n,AC.cus.filter(function(x){return x.k!="s"}),function(z){return z.n});h+='<div style="padding:6px 0;border-bottom:1px solid var(--ln,#eee)">👤 <b>'+acE(n)+'</b><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px">'+sg.map(function(z){return '<button class="btn g" style="width:auto;padding:4px 10px;font-size:13px" onclick="acIsSetC(\''+acJsq(n)+'\',\''+z.id+'\')">✔ هو '+acE(z.n)+'</button>'}).join("")+'<button class="btn g" style="width:auto;padding:4px 10px;font-size:13px" onclick="acIsSetC(\''+acJsq(n)+'\',\'new\')">➕ زبون جديد</button></div></div>'});
+ Object.keys(PN).forEach(function(c){var p=PN[c],sg=acIdrSug(p.n,all(),function(z){return z.n});h+='<div style="padding:6px 0;border-bottom:1px solid var(--ln,#eee)">🧩 <b>'+acE(p.n)+'</b> <small style="color:var(--mu)">'+acE(c)+'</small><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px">'+sg.map(function(z){return '<button class="btn g" style="width:auto;padding:4px 10px;font-size:13px" onclick="acIsSetP(\''+acJsq(c)+'\',\''+z.id+'\')">✔ '+acE(z.n)+'</button>'}).join("")+'<button class="btn g" style="width:auto;padding:4px 10px;font-size:13px" onclick="acIsSetP(\''+acJsq(c)+'\',\'new\')">➕ مادة جديدة</button></div></div>'});
+ if(P.some(function(o){return o.why.indexOf("مخزن")>=0}))h+='<div style="padding:6px 0">🏬 اختار المخازن من القسم اللي تحت</div>';
+ b.innerHTML=h||'<span style="color:var(--mu)">اضغط «حدّث هسه»</span>'}
+var _acR188=acR;acR=function(){if(String(acView||"").indexOf("idrs")==0){var s=document.getElementById("s4");s.innerHTML=acSubNav()+acVIs();return}_acR188.apply(this,arguments)};
+try{AC_VT.idrs="🔄 مزامنة الإداري";AC_MENU[1][1].push(["🔄","مزامنة الإداري","idrs"])}catch(e){}
 
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})</script></body>
