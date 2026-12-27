@@ -1990,5 +1990,42 @@ function siKeepGo(mode){var n=($("sikpn").value||"").trim();if(!n){msg("اكتب
 if(typeof siTotH=="function"){var _siTotH184=siTotH;siTotH=function(){var h=_siTotH184.apply(this,arguments);try{var op=siOrigPaid(),T=siTot();if(op>0&&T.net<op-0.5)h+='<div style="margin-top:6px;padding:8px;border-radius:10px;background:#e8f6ec;color:#1e8449;font-size:13px">💵 الزبون دافع '+nf(op)+' — الصندوق يبقى مثل ما هو، والفرق '+nf(op-T.net)+' يصير إله عدنا (دائن).</div>'}catch(e){}return h}}
 
 </script>
+<script>
+/* v193: اختيار أكثر من مادة مرة وحدة (فاتورة بيع المحل) */
+var SMS={};
+function smsN(){return Object.keys(SMS).length}
+function smsT(id,ev){if(ev){ev.preventDefault();ev.stopPropagation()}if(SMS[id])delete SMS[id];else SMS[id]=1;var c=$("sires");if(c)c.innerHTML=siRes()}
+var _siRes193=siRes;siRes=function(){var h=_siRes193.apply(this,arguments);if(!h||h.indexOf("siAdd(")<0)return h;
+ h=h.replace(/<div class="card" style="padding:8px;cursor:pointer;margin:4px 0" onclick="siAdd\('([^']+)'\)"><div style="display:flex;justify-content:space-between;gap:6px">/g,function(m,id){var on=!!SMS[id];
+  return m.replace('margin:4px 0"','margin:4px 0'+(on?';outline:2px solid #1e8449;background:rgba(30,132,73,.08)':'')+'"')+'<span onclick="smsT(\''+E(id)+'\',event)" style="flex:0 0 auto;font-size:24px;line-height:1;padding:0 4px;color:'+(on?'#1e8449':'#999')+'">'+(on?'☑':'☐')+'</span>'});
+ var n=smsN();return (n?'<div onclick="smsAdd()" style="position:sticky;top:0;z-index:3;background:#1e8449;color:#fff;padding:11px 12px;border-radius:10px;margin:4px 0;font-weight:800;display:flex;justify-content:space-between"><span>➕ أضف المختار ('+n+')</span><span onclick="event.stopPropagation();SMS={};var c=$(\'sires\');if(c)c.innerHTML=siRes()" style="font-weight:400;text-decoration:underline">إلغاء</span></div>':'<div style="font-size:12px;color:var(--mu);padding:2px 4px">☐ أشّر على أكثر من مادة وبعدين «أضف المختار»</div>')+h};
+function smsAdd(){var ids=Object.keys(SMS);if(!ids.length)return;var n=0;ids.forEach(function(id){var p=PRM[id];if(!p||SI.rows.some(function(r){return r.id==id}))return;var w=CFG.wh;if(!p.k&&shStk(p,w)<=0){var o=Object.keys(p.s||{}).filter(function(x){return x!="k"&&p.s[x]>0})[0];if(o)w=o}SI.rows.push({id:id,c:"1",pr:String(p.p1||0),w:w,un:"u"});n++});
+ SMS={};SQ="";render();try{msg("➕ انضافت "+n+" مادة — عدّل أعدادها")}catch(e){}}
+
+</script>
+<script>
+/* v194: ⛔ فاتورة متوقفة — مقفولة لحد ما المدير/المالك يطلقها */
+function hldOf(no){var x=J[no];return x&&x.data&&x.data.hold||null}
+function hldMsg(no){var h=hldOf(no);msg("⛔ هاي الفاتورة متوقفة: "+(h&&h.r||"")+" — انتظر لحد ما تنطلق")}
+var _vJobs194=vJobs;vJobs=function(){var h=_vJobs194.apply(this,arguments);try{Object.keys(J).forEach(function(k){var d=J[k]&&J[k].data;if(!d||!d.hold)return;var a='<div class="card job" onclick="CUR=\''+d.no+'\'';
+  h=h.split(a).join('<div class="card job" style="border:2px solid #c0392b;background:rgba(192,57,43,.09)" onclick="CUR=\''+d.no+'\'');
+  h=h.split('<b>فاتورة '+E(d.no)+'</b>').join('<b>فاتورة '+E(d.no)+'</b> <span style="background:#c0392b;color:#fff;border-radius:8px;padding:1px 8px;font-size:12.5px;font-weight:800">⛔ متوقفة — '+E(d.hold.r||"")+'</span>')});
+ var n=Object.keys(J).filter(function(k){var d=J[k]&&J[k].data;return d&&d.hold&&!d.closed}).length;if(n)h='<div class="card" style="border:2px solid #c0392b;color:#c0392b;font-weight:800">⛔ '+n+' فاتورة متوقفة — لا تجهزها لحد ما تنطلق (يوصلك تنبيه)</div>'+h}catch(e){}return h};
+var _vJob194=vJob;vJob=function(no){var h=_vJob194.apply(this,arguments);try{var d=hldOf(no);if(!d)return h;
+ h=h.replace(/onclick="tick\('/g,'onclick="hldMsg(\'').replace(/onclick="tickAll\('/g,'onclick="hldMsg(\'').replace(/onclick="tickQ\('/g,'onclick="hldMsg(\'');
+ h='<div class="card" style="background:#c0392b;color:#fff;text-align:center;font-size:18px;font-weight:900;line-height:1.7">⛔ متوقفة<br><span style="font-size:15px;font-weight:700">'+E(d.r||"")+'</span><br><small style="font-weight:400">لا تجهزها — لمن تنطلق يرن عندك</small></div>'+h.replace(/class="it(?=[ "])/g,'class="it hld').replace(/<button class="btn ok"([^>]*)onclick="hldMsg\('([^']*)'\)">[^<]*<\/button>/,'<button class="btn" onclick="hldMsg(\'$2\')" style="flex:1;background:#c0392b!important;color:#fff!important">⛔ متوقفة</button>').replace(/<details class="card"[\s\S]*?<\/details>/g,function(m){return /جهزت أقل/.test(m)?'':m});
+ if(!document.getElementById("hldcss")){var st=document.createElement("style");st.id="hldcss";st.textContent=".it.hld{opacity:.5;filter:grayscale(.6)}";document.head.appendChild(st)}}catch(e){}return h};
+["tick","tickAll","tickQ"].forEach(function(f){var o=window[f];if(typeof o!="function")return;window[f]=function(no){if(hldOf(no)){hldMsg(no);return}return o.apply(this,arguments)}});
+/* تنبيه الإطلاق */
+var HLDK={};try{HLDK=JSON.parse(localStorage.getItem("stf_hold")||"{}")}catch(e){}
+function hldScan(){try{var ch=0,rel=[];Object.keys(J).forEach(function(k){var d=J[k]&&J[k].data;if(!d)return;if(d.hold){if(!HLDK[k]){HLDK[k]=1;ch=1}}else if(HLDK[k]){delete HLDK[k];ch=1;rel.push(k)}});
+ Object.keys(HLDK).forEach(function(k){if(!J[k]){delete HLDK[k];ch=1}});if(ch)try{localStorage.setItem("stf_hold",JSON.stringify(HLDK))}catch(e){}
+ if(rel.length){try{tlBeep()}catch(e){}try{if(navigator.vibrate)navigator.vibrate([400,200,400,200,600])}catch(e){}
+  var t="▶ انطلقت للتجهيز: فاتورة "+rel.join("، ");msg(t);try{if(window.Notification&&Notification.permission=="granted")new Notification("آفاق اليسر",{body:t})}catch(e){}
+  var b=document.createElement("div");b.style.cssText="position:fixed;top:12px;left:12px;right:12px;z-index:400;background:#1e8449;color:#fff;border-radius:14px;padding:14px;font-size:17px;font-weight:800;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)";b.textContent=t+" — تكدر تجهزها هسه";b.onclick=function(){b.remove();if(rel.length==1){CUR=rel[0];render()}};document.body.appendChild(b);setTimeout(function(){try{b.remove()}catch(e){}},15000);try{render()}catch(e){}}}catch(e){}}
+var _sync194=sync;sync=async function(){var r=await _sync194.apply(this,arguments);hldScan();return r};
+setInterval(hldScan,3000);
+
+</script>
 </body>
 </html>
