@@ -2027,5 +2027,16 @@ var _sync194=sync;sync=async function(){var r=await _sync194.apply(this,argument
 setInterval(hldScan,3000);
 
 </script>
+<script>
+/* v195: صورة المادة بقوائم الدرب (اضغط عليها تكبر) */
+(function(){try{var src=vDrw.toString(),a="h+='<div class=\"card\" style=\"padding:10px'+(x.cx?';opacity:.6':'')+'\"><div style=\"display:flex;justify-content:space-between;gap:8px\">";
+ if(src.indexOf(a)<0)return;
+ src=src.replace(a,"var _pi=P(x.rid);h+='<div class=\"card\" style=\"padding:10px'+(x.cx?';opacity:.6':'')+'\"><div style=\"display:flex;justify-content:space-between;gap:8px\">'+(_pi&&_pi.img?'<img class=\"drimg\" data-pid=\"'+E(x.rid)+'\" src=\"'+_pi.img+'\" alt=\"\" onclick=\"drImgV(this)\">':'<div class=\"drimg\" style=\"display:flex;align-items:center;justify-content:center;color:var(--mu);font-size:12px\">بدون صورة</div>')+'");
+ src=src.replace("<span'+(x.cx?' style=\"text-decoration:line-through\"':'')+'>","<span style=\"flex:1'+(x.cx?';text-decoration:line-through':'')+'\">");
+ vDrw=(0,eval)("("+src+")");
+ var st=document.createElement("style");st.textContent=".drimg{width:86px;height:68px;object-fit:contain;background:#efe9da;border-radius:10px;flex:0 0 auto;cursor:zoom-in}";document.head.appendChild(st)}catch(e){}})();
+function drImgV(el){var p=P(el.getAttribute("data-pid"));if(p&&p.img)phView(p.img)}
+
+</script>
 </body>
 </html>
