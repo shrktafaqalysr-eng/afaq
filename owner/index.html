@@ -978,5 +978,57 @@ var _vHome185=vHome;vHome=function(){if(V=="ch")return DATA&&DATA.ch?chUI(DATA.c
 if("serviceWorker" in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
 loadImgs();load();setInterval(function(){if(!document.hidden&&DATA&&!ED&&!VF)load()},60000);document.addEventListener("visibilitychange",function(){if(!document.hidden&&DATA)load()});
 </script>
+<script>
+/* v193: اختيار أكثر من مادة مرة وحدة (تطبيق المالك — التلفون والحاسبة) */
+var OMS={};
+function omsN(){return Object.keys(OMS).length}
+function omsT(id,ev){if(ev){ev.preventDefault();ev.stopPropagation()}if(OMS[id])delete OMS[id];else OMS[id]=1;if(typeof PC!="undefined"&&PC.on&&document.getElementById("pcsugw"))pcSug();else psr()}
+function omsBox(id){var on=!!OMS[id];return '<span onmousedown="event.preventDefault();event.stopPropagation()" onclick="omsT(\''+E(id)+'\',event)" style="flex:0 0 auto;font-size:24px;line-height:1;cursor:pointer;padding:2px 6px;color:'+(on?'#1e8449':'#999')+'">'+(on?'☑':'☐')+'</span>'}
+function omsBar(fn){var n=omsN();return n?'<div onmousedown="event.preventDefault()" onclick="'+fn+'()" style="position:sticky;top:0;z-index:3;background:#1e8449;color:#fff;padding:10px 12px;border-radius:10px;margin:4px 0;font-weight:800;cursor:pointer;display:flex;justify-content:space-between"><span>➕ أضف المختار ('+n+')</span><span onclick="event.stopPropagation();OMS={};'+(fn=="omsPcAdd"?"pcSug()":"psr()")+'" style="font-weight:400;text-decoration:underline">إلغاء</span></div>':'<div class="mu" style="font-size:12px;padding:2px 4px">☐ أشّر على أكثر من مادة وبعدين «أضف المختار»</div>'}
+/* التلفون */
+var _psrH193=psrH;psrH=function(){var h=_psrH193.apply(this,arguments);if(!h||h.indexOf("addP(")<0)return h;
+ h=h.replace(/<div class="row" style="cursor:pointer;padding:8px" onclick="addP\('([^']+)'\)">/g,function(m,id){return m+omsBox(id)});
+ h=h.replace(/(<button class="btn"[^>]*onclick="addP\('([^']+)'\)")/g,function(m,b,id){return omsBox(id)+b});
+ return omsBar("omsAdd")+h};
+function omsAdd(){var ids=Object.keys(OMS);if(!ids.length)return;var n=0;ids.forEach(function(id){var p=prd(id);if(!p)return;if(!ED.d.rows.some(function(x){return x.id==id})){ED.d.rows.push({id:id,c:1,pr:+p.p1||0,un:"u",w:ED.d.wh});n++}});OMS={};PQ="";render(1);toast("➕ انضافت "+n+" مادة — عدّل أعدادها")}
+/* الحاسبة */
+if(typeof pcSug=="function"){var _pcSug193=pcSug;pcSug=function(){_pcSug193.apply(this,arguments);try{var w=$("pcsugw"),s=w&&w.querySelector("#pcsug");if(!s)return;var L=pcHits();
+  Array.prototype.forEach.call(s.children,function(d,i){var p=L[i];if(!p)return;d.insertAdjacentHTML("afterbegin",omsBox(p[0]));if(OMS[p[0]])d.style.background="rgba(30,132,73,.12)"});
+  s.insertAdjacentHTML("afterbegin",omsBar("omsPcAdd"))}catch(e){}};
+ var _pcQKey193=pcQKey;pcQKey=function(e){var L=pcHits();if(e.key=="Enter"&&e.shiftKey&&L.length){e.preventDefault();var p=L[Math.max(0,PC.hl)];if(p)omsT(p[0]);return}if(e.key=="Enter"&&omsN()){e.preventDefault();omsPcAdd();return}if(e.key=="Escape"&&omsN())OMS={};return _pcQKey193.apply(this,arguments)}}
+function omsPcAdd(){var ids=Object.keys(OMS);if(!ids.length)return;var i0=-1;ids.forEach(function(id){var p=prd(id);if(!p)return;if(ED.d.rows.some(function(x){return x.id==id}))return;var x={id:p.id,un:"u",w:ED.d.wh,c:1,pr:+p.p1||0};
+  if(PC.ins>=0&&PC.ins<ED.d.rows.length){ED.d.rows.splice(PC.ins,0,x);if(i0<0)i0=PC.ins;PC.ins++}else{ED.d.rows.push(x);if(i0<0)i0=ED.d.rows.length-1}});
+ PC.ins=-1;OMS={};PC.pend=null;PQ="";PC.dirty=1;pcR(i0>=0?'.pcqn[data-i="'+i0+'"]':"#pcq");toast("➕ اكتب الأعداد — Enter ينقلك للي بعدها")}
+
+</script>
+<script>
+/* v194: ⛔ إيقاف/إطلاق فواتير التجهيز من تطبيق المالك (يكتب على ملف التجهيز نفسه) */
+(function(){var s=document.createElement("style");s.textContent=".ohw .btn.g,.ohw2 .btn.g{background:none;border:1px solid var(--ln);color:var(--tx)}";document.head.appendChild(s)})();
+var OHL={},OHQ="";try{OHL=JSON.parse(localStorage.getItem("own_hold")||"{}")}catch(e){}
+var OHR=["لحين إرسال الحوالة","لحين تأكيد الزبون","لحين الدفع"];
+function ohSave(){try{localStorage.setItem("own_hold",JSON.stringify(OHL))}catch(e){}}
+function ohList(){var M={};(DATA&&DATA.hold||[]).forEach(function(x){M[x[0]]={no:x[0],cust:x[1],r:x[2],t:x[3],by:x[4]}});
+ Object.keys(OHL).forEach(function(no){var o=OHL[no];if((window.SNAP&&SNAP.at||0)>o.at+60000){delete OHL[no];return}if(o.h)M[no]={no:no,cust:o.cust,r:o.h.r,t:o.h.t,by:o.h.by};else delete M[no]});
+ return Object.keys(M).map(function(k){return M[k]}).sort(function(a,b){return (b.t||0)-(a.t||0)})}
+function ohOpen(){var H={};ohList().forEach(function(x){H[x.no]=1});return (DATA&&DATA.jo||[]).filter(function(x){return !H[x[0]]&&!(OHL[x[0]]&&OHL[x[0]].h)}).concat(Object.keys(OHL).filter(function(no){return !OHL[no].h&&!(DATA.jo||[]).some(function(x){return x[0]==no})}).map(function(no){return [no,OHL[no].cust||""]}))}
+async function ohSet(no,cust,hold){if(!CFG.t){toast("التطبيق مو مربوط");return}
+ try{for(var i=0;i<4;i++){var ex=await gGet("jobs/"+no+".json");if(!ex){toast("هاي الفاتورة مو موجودة بالتجهيز");return}var d=ex.data;if(hold)d.hold=hold;else{delete d.hold;d.holdRel=Date.now()}
+  try{await gPut("jobs/"+no+".json",d,ex.sha,(hold?"إيقاف":"إطلاق")+" فاتورة "+no+" (المالك)");break}catch(e){if(e!=409&&e!=422)throw e;if(i==3)throw e}}
+  OHL[no]={h:hold,cust:cust||d.cust||"",at:Date.now()};ohSave();toast(hold?"⛔ انوقفت فاتورة "+no:"▶ انطلقت فاتورة "+no+" — رن عند المجهز");render()}
+ catch(e){toast("ما صار، تأكد من النت ("+e+")")}}
+function ohAsk(no,cust){var o=document.createElement("div");o.className="ohw";o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:300;display:flex;align-items:flex-end;justify-content:center";
+ o.innerHTML='<div style="background:var(--card,#fff);color:var(--tx,#222);border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:520px"><b style="font-size:17px">⛔ إيقاف فاتورة '+E(no)+'</b><div class="mu" style="margin:2px 0 8px">'+E(cust||"")+'</div>'+OHR.map(function(t,i){return '<button class="btn g ohr" style="width:100%;margin:4px 0;text-align:right'+(i==0?';border:2px solid #c0392b':'')+'" data-r="'+E(t)+'">'+E(t)+'</button>'}).join("")+'<input id="oht" type="search" placeholder="أو اكتب سبب ثاني…" style="width:100%;margin-top:6px"><div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="ohok" style="flex:1;background:#c0392b!important;color:#fff!important">⛔ إيقاف</button><button class="btn g" id="ohx">إلغاء</button></div></div>';
+ document.body.appendChild(o);var sel=OHR[0];o.onclick=function(e){if(e.target==o)o.remove()};
+ o.querySelectorAll(".ohr").forEach(function(b){b.onclick=function(){sel=b.getAttribute("data-r");o.querySelectorAll(".ohr").forEach(function(z){z.style.border=""});b.style.border="2px solid #c0392b"}});
+ o.querySelector("#ohx").onclick=function(){o.remove()};o.querySelector("#ohok").onclick=function(){var t=o.querySelector("#oht").value.trim();o.remove();ohSet(no,cust,{r:t||sel,t:Date.now(),by:"المالك"})}}
+function vHold(){var L=ohList(),O=ohOpen(),q=OHQ.trim();if(q)O=O.filter(function(x){return (x[0]+" "+x[1]).indexOf(q)>=0});
+ var h='<div class="card" style="padding:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">⛔ فواتير متوقفة ('+L.length+')</b><button class="btn g" onclick="go(\'home\')">→ رجوع</button></div><div class="mu" style="margin-top:4px">المجهز يشوفها حمرة وما يكدر يجهزها. لمن توصل الحوالة اضغط «▶ إطلاق» ويرن عنده.</div></div>';
+ h+=L.length?L.map(function(x){return '<div class="card" style="padding:12px;border-right:4px solid #c0392b;display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>فاتورة '+E(x.no)+'</b> · '+E(x.cust||"")+'<div style="color:#c0392b;font-size:13.5px">⛔ '+E(x.r||"")+'</div><div class="mu" style="font-size:12px">'+E(x.by||"")+(x.t?' · '+ago(x.t):'')+'</div></div><button class="btn" style="background:#1e8449!important;color:#fff!important;white-space:nowrap" onclick="ohSet(\''+E(x.no)+'\',\''+E(x.cust||"").replace(/&#39;/g,"")+'\',null)">▶ إطلاق</button></div>'}).join(""):'<div class="card" style="padding:12px">ماكو فواتير متوقفة 👌</div>';
+ h+='<div class="card" style="padding:12px"><b>إيقاف فاتورة بالتجهيز</b><input id="ohq" type="search" placeholder="🔍 رقم الفاتورة أو اسم الزبون" value="'+E(OHQ)+'" oninput="OHQ=this.value;render(1)" style="width:100%;margin:8px 0">'+
+  (O.length?O.slice(0,40).map(function(x){return '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--ln,#eee)"><span><b>'+E(x[0])+'</b> · '+E(x[1])+'</span><button class="btn" style="background:#c0392b!important;color:#fff!important;padding:6px 12px" onclick="ohAsk(\''+E(x[0])+'\',\''+E(x[1]).replace(/&#39;/g,"")+'\')">⛔ إيقاف</button></div>'}).join(""):'<div class="mu">ماكو فواتير مفتوحة بالتجهيز</div>')+'<div class="mu" style="font-size:12px;margin-top:6px">القائمة من آخر أرقام وصلت من برنامج المدير.</div></div>';
+ return h}
+var _vHome194=vHome;vHome=function(){if(V=="hold")return vHold();var h=_vHome194.apply(this,arguments);try{var n=ohList().length;h='<div class="card" onclick="go(\'hold\')" style="padding:12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;'+(n?'border:2px solid #c0392b':'')+'"><b>⛔ فواتير متوقفة بالتجهيز</b><span style="font-weight:800;color:'+(n?'#c0392b':'var(--mu)')+'">'+(n?n+' متوقفة':'إيقاف / إطلاق')+' ←</span></div>'+h}catch(e){}return h};
+
+</script>
 </body>
 </html>
