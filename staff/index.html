@@ -2038,5 +2038,11 @@ setInterval(hldScan,3000);
 function drImgV(el){var p=P(el.getAttribute("data-pid"));if(p&&p.img)phView(p.img)}
 
 </script>
+<script>
+/* v200: قائمة بدّلت قائمة قديمة (نفس الطلب) */
+var _vJobs200=vJobs;vJobs=function(){var h=_vJobs200.apply(this,arguments);try{Object.keys(J).forEach(function(k){var d=J[k]&&J[k].data;if(!d||!d.rpl)return;h=h.split('<b>فاتورة '+E(d.no)+'</b>').join('<b>فاتورة '+E(d.no)+'</b> <span style="background:#b8892b;color:#fff;border-radius:8px;padding:1px 8px;font-size:12px;font-weight:700">🔁 بدل '+E(d.rpl)+'</span>')})}catch(e){}return h};
+var _vJob200=vJob;vJob=function(no){var h=_vJob200.apply(this,arguments);try{var d=J[no]&&J[no].data;if(d&&d.rpl)h='<div class="card" style="border:2px solid #b8892b;color:#7a5a12;font-weight:700;text-align:center">🔁 هاي القائمة بدل قائمة '+E(d.rpl)+' (نفس الطلب) — القديمة انشالت، واللي جهزته منها باقي مأشر هنا</div>'+h}catch(e){}return h};
+
+</script>
 </body>
 </html>
