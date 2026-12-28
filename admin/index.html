@@ -2216,7 +2216,7 @@ var _acVSbx27=acVSbx;acVSbx=function(){var h=_acVSbx27();Object.keys(AC.sbox||{}
 </script>
 <script>
 /* ===== برنامج المدير كأيقونة على الإنترنت (نسخة وحدة، تتحدث بدون ملفات) ===== */
-var AC_VER="v198";
+var AC_VER="v199";
 var AC_ONLINE=/^https?:$/.test(location.protocol)&&/\/admin\/?(index\.html)?$/.test(location.pathname);
 function acAdmUrl(){if(AC_ONLINE)return location.origin+location.pathname.replace(/index\.html$/,"");return siteUrl()+"admin/"}
 function acAdmTransform(t){var shim='<script>(function(){var P="adm:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,k=S.key;S.getItem=function(x){return g.call(this,P+x)};S.setItem=function(x,v){return s.call(this,P+x,v)};S.removeItem=function(x){return r.call(this,P+x)};S.clear=function(){for(var i=this.length-1;i>=0;i--){var q=k.call(this,i);if(q&&q.indexOf(P)==0)r.call(this,q)}}})()<\/script><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#14110b"><link rel="apple-touch-icon" href="../icon-180.png">';
@@ -4459,7 +4459,7 @@ async function acFbBackup(manual){
   var d=new Date(),id=d.getFullYear()+"-"+acP2(d.getMonth()+1)+"-"+acP2(d.getDate())+"_"+acP2(d.getHours())+acP2(d.getMinutes())+acP2(d.getSeconds())+"_"+Math.random().toString(36).slice(2,6);/* لاحقة عشوائية: نسختين بنفس الثانية ما تتداخل */
   for(var i=0;i<n;i++)await acFbReq("PATCH","/bk/"+id+"/p/"+i,acFbF({d:s.slice(i*C,(i+1)*C)}));
   var ni=0,ne=0;try{ni=invs().length}catch(e){}try{ne=AC.ent.length}catch(e){}
-  await acFbReq("PATCH","/bk/"+id,acFbF({t:Date.now(),n:n,sz:raw.length,cz:ct.length,z:z?1:0,iv:acB64(iv),v:1,dev:acFbDev(),ni:ni,ne:ne,app:"v198",m:manual?1:0}));
+  await acFbReq("PATCH","/bk/"+id,acFbF({t:Date.now(),n:n,sz:raw.length,cz:ct.length,z:z?1:0,iv:acB64(iv),v:1,dev:acFbDev(),ni:ni,ne:ne,app:"v199",m:manual?1:0}));
   acFbSet({last:Date.now(),lsz:raw.length,lid:id,lerr:null,lerrT:null});
   try{await acFbPrune()}catch(e){}
   return{id:id,sz:raw.length,cz:ct.length,n:n}
@@ -8801,15 +8801,7 @@ var _acR188=acR;acR=function(){if(String(acView||"").indexOf("idrs")==0){var s=d
 try{AC_VT.idrs="🔄 مزامنة الإداري";AC_MENU[1][1].push(["🔄","مزامنة الإداري","idrs"])}catch(e){}
 
 </script>
-<script>
-/* v189: إرسال الفاتورة بالواتساب = الصورة بس (بدون رسالة نص قبلها) */
-(function(){try{var f=window.acWaInv;if(typeof f!="function")return;var t=f.toString(),o=t;
- t=t.replace('navigator.share({files:[f],text:tx})','navigator.share({files:[f]})');
- t=t.replace('var u="https://wa.me/"+(ph||"")+"?text="+encodeURIComponent(tx);','var u=ph?"https://wa.me/"+ph:"whatsapp://";');
- t=t.replace('"📋 صورة الفاتورة منسوخة — بالواتساب اضغط Ctrl+V وأرسل"','"📋 صورة الفاتورة منسوخة — بمحادثة الزبون اضغط Ctrl+V وبعدها Enter"');
- if(t!==o)window.acWaInv=(0,eval)("("+t+")")}catch(e){}})();
 
-</script>
 <script>
 /* v190:
    ١) إصلاح: سعر فاتورة الإداري كان ينحفظ رقم، والمحرر يتوقع {p1,p2} — فلمن تنفتح الفاتورة وتنحفظ (مثلاً للواتساب أو التجهيز) يرجع لسعر المادة ويتغير حساب الزبون.
@@ -9032,6 +9024,60 @@ function pdDrop(ids){var m=pdMode(),O=JSON.parse(JSON.stringify(PORD||{c:[],p:[]
 /* المالك ياخذ الأقسام والترتيب ويا لقطته */
 var _pdOW197=acOwnWork;acOwnWork=function(){var W=_pdOW197.apply(this,arguments);try{var M={};all().forEach(function(p){M[p.id]=pdCat(p)});W.pcat=M;W.cats=allCats()}catch(e){}return W};
 try{pdMark()}catch(e){}
+
+</script>
+<script>
+/* v199:
+   ١) إرسال الفاتورة واتساب يرجع كتابة مثل قبل (انشال ترقيع v189)
+   ٢) تطبيق الزبون: «✏️ ارجع عدّل المواد» قبل الإرسال، و«📝 طلبي الأخير» بعده، والتعديل ينرسل «تعديل على الطلب السابق» + AFQR:رقم
+      المدير لمن يستورد تعديل ← يفتح نفس الفاتورة ويحدّثها
+   ٣) تطبيق الزبون: زر الرجوع بالموبايل يرجع من القسم أو من الفاتورة للمواد */
+function CEDIT_CODE(){try{
+ var LK="afq_last",OK="afq_oid";
+ function g(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
+ function s(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+ function E(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+ function has(){return Object.keys(qty||{}).length>0}
+ function el(i){return document.getElementById(i)}
+ function last(){var L=g(LK);if(!L||!L.q||Date.now()-(L.at||0)>10*864e5)return null;return L}
+ if(!has()){var o0=g(OK);if(o0&&(!last()||last().id!=o0))s(OK,null)}
+ /* رقم الطلب: ينولد أول ما يندز، ويبقى لحد «طلب جديد» */
+ function oid(){var o=g(OK);if(!o){o=(Date.now().toString(36)+Math.random().toString(36).slice(2,5)).toUpperCase();s(OK,o)}return o}
+ function isEdit(){var L=last(),o=g(OK);return !!(L&&o&&L.id==o)}
+ var _wm=waMsg;waMsg=function(){var m=_wm.apply(this,arguments),o=oid();if(isEdit())m=m.replace(/^[^\n]*/,"✏️ تعديل على الطلب السابق (رقم "+o+")\nهذا الطلب كامل بعد التعديل");return m+"\nAFQR:"+o};
+ var _wg=waGo;waGo=function(){var r=_wg.apply(this,arguments);if(r){var o=oid();s(LK,{id:o,q:JSON.parse(JSON.stringify(qty)),c:JSON.parse(JSON.stringify(qc||{})),cust:(el("cust")||{}).value||"",nt:(el("nt")||{}).value||"",at:Date.now()});setTimeout(paint,600)}return r};
+ var _ca=clearAll;clearAll=function(){s(OK,null);var r=_ca.apply(this,arguments);paint();return r};
+ window.afqLast=function(){var L=last();if(!L)return;if(has()&&!confirm("بالسلة مواد هسه — تبدلها بطلبك الأخير؟"))return;qty=JSON.parse(JSON.stringify(L.q));try{qc=JSON.parse(JSON.stringify(L.c||{}))}catch(e){}
+  if(el("cust")){el("cust").value=L.cust||"";if(el("cn"))el("cn").textContent=L.cust||""}if(el("nt")){el("nt").value=L.nt||"";try{nt2()}catch(e){}}s(OK,L.id);
+  try{renderGrid();renderInv();upd()}catch(e){}tab(0);msg("📝 رجع طلبك الأخير — زيد أو نقّص، وبعدها اعرض الفاتورة وأرسلها كتعديل")};
+ window.afqEdit=function(){tab(0);msg("✏️ عدّل الكميات، وبعدها اضغط «عرض الفاتورة»")};
+ function paint(){try{var s2=el("s2");if(!s2)return;var a=el("afqed");if(a)a.remove();var L=last(),wb=s2.querySelector(".wb");
+  var h="";if(has())h='<button class="btn g" style="display:block;width:100%!important;margin:8px 0;font-weight:800" onclick="afqEdit()">✏️ ارجع عدّل المواد</button>'+(isEdit()?'<div style="text-align:center;font-size:13px;color:#b8892b;margin:-2px 0 6px">هذا تعديل على طلبك المرسل — لمن ترسله يوصل للشركة كتعديل</div>':'');
+  else if(L)h='<button class="btn g" style="display:block;width:100%!important;margin:8px 0;font-weight:800" onclick="afqLast()">📝 طلبي الأخير — ارجع عدّله</button>';
+  if(!h)return;var d=document.createElement("div");d.id="afqed";d.style.cssText="width:100%;align-self:stretch;box-sizing:border-box";d.innerHTML=h;if(wb)wb.parentNode.insertBefore(d,wb);else s2.appendChild(d);
+  var gp=el("afqlg");if(gp)gp.remove()}catch(e){}
+  try{var s0=el("s0"),q=el("q");var b=el("afqlg");if(b)b.remove();var L2=last();if(s0&&!has()&&L2&&q){q.insertAdjacentHTML("afterend",'<button id="afqlg" class="btn g" style="width:100%;margin:0 0 10px;font-weight:800" onclick="afqLast()">📝 طلبي الأخير — ارجع عدّله</button>')}}catch(e){}}
+ var _ri=renderInv;renderInv=function(){var r=_ri.apply(this,arguments);paint();return r};
+ var _up=upd;upd=function(){var r=_up.apply(this,arguments);try{var b=el("afqlg");if(has()&&b)b.remove();else if(!has()&&!b)paint()}catch(e){}return r};
+ /* زر الرجوع مال الموبايل */
+ var TAB=0,BK=0;function deep(){return TAB!=0||curCat!=null}
+ function sync(){try{var st=history.state&&history.state.afq;if(deep()&&!st)history.pushState({afq:1},"");else if(!deep()&&st&&!BK){BK=1;history.back()}}catch(e){}}
+ window.addEventListener("popstate",function(){if(BK){BK=0;return}var d=deep();if(!d)return;var z=el("zm");if(z&&z.style.display&&z.style.display!="none"){z.style.display="none";history.pushState({afq:1},"");return}
+  var c=TAB!=0;TAB=0;curCat=null;try{tab(0)}catch(e){}try{renderGrid()}catch(e){}window.scrollTo(0,0)});
+ var _tb=tab;tab=function(i){TAB=i;var r=_tb.apply(this,arguments);sync();if(i==2)paint();return r};
+ var CC=curCat;var _rg=renderGrid;renderGrid=function(){var r=_rg.apply(this,arguments);if(curCat!==CC){var into=curCat!=null&&CC==null;CC=curCat;if(into)window.scrollTo(0,0);sync()}return r};
+ paint()}catch(e){}}
+var _siteIndex199=siteIndex;siteIndex=function(){var h=_siteIndex199.apply(this,arguments),k=h.lastIndexOf("</body>");return h.slice(0,k)+"<script>\n("+CEDIT_CODE.toString()+")();\n<\/script>\n"+h.slice(k)};
+/* المدير: استيراد تعديل ← نفس الفاتورة */
+var ACORF=null;
+var _impOrd199=impOrd;impOrd=function(){var t=(document.getElementById("imt")||{}).value||"",m=t.match(/AFQR:([A-Z0-9]+)/),ed=/تعديل على الطلب السابق/.test(t);var r=_impOrd199.apply(this,arguments);
+ try{if(!m)return r;var ref=m[1];ACORF=ref;var old=invs().filter(function(x){return x.oref==ref})[0];
+  if(old){curNo=old.no;curInv=1;if(!document.getElementById("cust").value&&old.cust){document.getElementById("cust").value=old.cust;document.getElementById("cn").textContent=old.cust}try{renderInv()}catch(e){}try{upd()}catch(e){}
+   msg("✏️ هذا تعديل على فاتورة "+old.no+" — انفتحت بالكميات الجديدة. راجعها واحفظ حتى تتحدث"+(typeof AJ!="undefined"&&AJ[String(old.no)]?"، وبعدها أعد إرسالها للتجهيز":""))}
+  else if(ed)msg("✏️ هذا تعديل على طلب ما مستورد قبل — انفتح كفاتورة جديدة")}catch(e){}return r};
+var _saveInv199=saveInv;saveInv=function(){var ref=ACORF,r=_saveInv199.apply(this,arguments);try{if(ref&&curNo){var L=invs(),x=L.filter(function(z){return z.no==curNo})[0];if(x&&x.oref!=ref){x.oref=ref;localStorage.setItem("afaq_inv",JSON.stringify(L))}}}catch(e){}return r};
+var _clearAll199=clearAll;clearAll=function(){ACORF=null;return _clearAll199.apply(this,arguments)};
+var _openInv199=openInv;openInv=function(){ACORF=null;return _openInv199.apply(this,arguments)};
 
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})</script></body>
