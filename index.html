@@ -584,5 +584,42 @@ try{renderGrid()}catch(e){}
  try{if(ON.nw&&P.nw&&P.nw.length){var sn=JSON.parse(localStorage.getItem("afq_nwseen")||"[]"),nn=P.nw.filter(function(id){return sn.indexOf(id)<0&&G(id)});if(nn.length){setTimeout(function(){toast("🆕 وصلت "+nn.length+" مادة جديدة — شوفها فوك")},1200);localStorage.setItem("afq_nwseen",JSON.stringify(sn.concat(nn).slice(-500)))}}}catch(e){}
 })();
 </script>
+<script>
+(function CEDIT_CODE(){try{
+ var LK="afq_last",OK="afq_oid";
+ function g(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
+ function s(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+ function E(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+ function has(){return Object.keys(qty||{}).length>0}
+ function el(i){return document.getElementById(i)}
+ function last(){var L=g(LK);if(!L||!L.q||Date.now()-(L.at||0)>10*864e5)return null;return L}
+ if(!has()){var o0=g(OK);if(o0&&(!last()||last().id!=o0))s(OK,null)}
+ /* رقم الطلب: ينولد أول ما يندز، ويبقى لحد «طلب جديد» */
+ function oid(){var o=g(OK);if(!o){o=(Date.now().toString(36)+Math.random().toString(36).slice(2,5)).toUpperCase();s(OK,o)}return o}
+ function isEdit(){var L=last(),o=g(OK);return !!(L&&o&&L.id==o)}
+ var _wm=waMsg;waMsg=function(){var m=_wm.apply(this,arguments),o=oid();if(isEdit())m=m.replace(/^[^\n]*/,"✏️ تعديل على الطلب السابق (رقم "+o+")\nهذا الطلب كامل بعد التعديل");return m+"\nAFQR:"+o};
+ var _wg=waGo;waGo=function(){var r=_wg.apply(this,arguments);if(r){var o=oid();s(LK,{id:o,q:JSON.parse(JSON.stringify(qty)),c:JSON.parse(JSON.stringify(qc||{})),cust:(el("cust")||{}).value||"",nt:(el("nt")||{}).value||"",at:Date.now()});setTimeout(paint,600)}return r};
+ var _ca=clearAll;clearAll=function(){s(OK,null);var r=_ca.apply(this,arguments);paint();return r};
+ window.afqLast=function(){var L=last();if(!L)return;if(has()&&!confirm("بالسلة مواد هسه — تبدلها بطلبك الأخير؟"))return;qty=JSON.parse(JSON.stringify(L.q));try{qc=JSON.parse(JSON.stringify(L.c||{}))}catch(e){}
+  if(el("cust")){el("cust").value=L.cust||"";if(el("cn"))el("cn").textContent=L.cust||""}if(el("nt")){el("nt").value=L.nt||"";try{nt2()}catch(e){}}s(OK,L.id);
+  try{renderGrid();renderInv();upd()}catch(e){}tab(0);msg("📝 رجع طلبك الأخير — زيد أو نقّص، وبعدها اعرض الفاتورة وأرسلها كتعديل")};
+ window.afqEdit=function(){tab(0);msg("✏️ عدّل الكميات، وبعدها اضغط «عرض الفاتورة»")};
+ function paint(){try{var s2=el("s2");if(!s2)return;var a=el("afqed");if(a)a.remove();var L=last(),wb=s2.querySelector(".wb");
+  var h="";if(has())h='<button class="btn g" style="display:block;width:100%!important;margin:8px 0;font-weight:800" onclick="afqEdit()">✏️ ارجع عدّل المواد</button>'+(isEdit()?'<div style="text-align:center;font-size:13px;color:#b8892b;margin:-2px 0 6px">هذا تعديل على طلبك المرسل — لمن ترسله يوصل للشركة كتعديل</div>':'');
+  else if(L)h='<button class="btn g" style="display:block;width:100%!important;margin:8px 0;font-weight:800" onclick="afqLast()">📝 طلبي الأخير — ارجع عدّله</button>';
+  if(!h)return;var d=document.createElement("div");d.id="afqed";d.style.cssText="width:100%;align-self:stretch;box-sizing:border-box";d.innerHTML=h;if(wb)wb.parentNode.insertBefore(d,wb);else s2.appendChild(d);
+  var gp=el("afqlg");if(gp)gp.remove()}catch(e){}
+  try{var s0=el("s0"),q=el("q");var b=el("afqlg");if(b)b.remove();var L2=last();if(s0&&!has()&&L2&&q){q.insertAdjacentHTML("afterend",'<button id="afqlg" class="btn g" style="width:100%;margin:0 0 10px;font-weight:800" onclick="afqLast()">📝 طلبي الأخير — ارجع عدّله</button>')}}catch(e){}}
+ var _ri=renderInv;renderInv=function(){var r=_ri.apply(this,arguments);paint();return r};
+ var _up=upd;upd=function(){var r=_up.apply(this,arguments);try{var b=el("afqlg");if(has()&&b)b.remove();else if(!has()&&!b)paint()}catch(e){}return r};
+ /* زر الرجوع مال الموبايل */
+ var TAB=0,BK=0;function deep(){return TAB!=0||curCat!=null}
+ function sync(){try{var st=history.state&&history.state.afq;if(deep()&&!st)history.pushState({afq:1},"");else if(!deep()&&st&&!BK){BK=1;history.back()}}catch(e){}}
+ window.addEventListener("popstate",function(){if(BK){BK=0;return}var d=deep();if(!d)return;var z=el("zm");if(z&&z.style.display&&z.style.display!="none"){z.style.display="none";history.pushState({afq:1},"");return}
+  var c=TAB!=0;TAB=0;curCat=null;try{tab(0)}catch(e){}try{renderGrid()}catch(e){}window.scrollTo(0,0)});
+ var _tb=tab;tab=function(i){TAB=i;var r=_tb.apply(this,arguments);sync();if(i==2)paint();return r};
+ var CC=curCat;var _rg=renderGrid;renderGrid=function(){var r=_rg.apply(this,arguments);if(curCat!==CC){var into=curCat!=null&&CC==null;CC=curCat;if(into)window.scrollTo(0,0);sync()}return r};
+ paint()}catch(e){}})();
+</script>
 </body>
 </html>
