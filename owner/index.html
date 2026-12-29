@@ -1088,5 +1088,12 @@ var _render197=render;render=function(){if(window.PDDRAG)return;return _render19
 setTimeout(opPull,3000);
 
 </script>
+<script>
+/* v203: تقرير اليوم بتطبيق المالك */
+var ODR=0;
+var _vHome203=vHome;vHome=function(){var h=_vHome203.apply(this,arguments);try{if(V=="home"&&DATA&&DATA.dr&&DATA.dr.length){var x=DATA.dr[ODR]||DATA.dr[0];
+ h='<div class="card" style="padding:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">🧾 تقرير '+(ODR?"أمس":"اليوم")+'</b><button class="btn" style="padding:6px 12px;background:#efe9da;color:#222" onclick="ODR=ODR?0:1;render(1)">'+(ODR?"اليوم":"أمس")+'</button></div><pre style="white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.7;margin:8px 0 0">'+E(x[1])+'</pre></div>'+h}}catch(e){}return h};
+
+</script>
 </body>
 </html>
