@@ -595,7 +595,7 @@ function tRecvGo(id){var t=(T[id]||{}).data;if(!t)return;var rc={},bad=0;t.rows.
  TRC="";var n=Object.keys(rc).length;return tPut(id,function(f){if(f.status!="sent")return;f.status="recv";f.recvBy=CFG.name;f.recvAt=Date.now();if(n)f.rc=rc},n?"✅ تم الاستلام — انسجل فرق بـ"+n+" صنف عند المدير":"✅ تم الاستلام")}
 
 /* ===== رقم نسخة تطبيق المجهزين + يتحدث وحده إذا اكو نسخة أحدث ===== */
-var STF_VER="v208";
+var STF_VER="v210";
 function stfVN(v){return parseInt(String(v||"").replace(/\D/g,""))||0}
 var _render41=render;render=function(){var r=_render41.apply(this,arguments);try{var w=$("who");if(w&&w.textContent.indexOf(STF_VER)<0)w.insertAdjacentHTML("beforeend",' <small style="opacity:.7;font-size:11px">· '+STF_VER+'</small>')}catch(e){}return r};
 async function stfUpdChk(){try{var r=await fetch("./index.html?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;var t=await r.text(),v=(t.match(/STF_VER="([^"]+)"/)||[])[1];if(!v||stfVN(v)<=stfVN(STF_VER))return;
@@ -2088,6 +2088,23 @@ var _vMore208=vMore;vMore=function(){var h=_vMore208.apply(this,arguments),b='<b
 try{SMV.drh="الدروب السابقة"}catch(e){}
 try{HELP.drh=["🗓 الدروب السابقة","كل قوائم السواق اللي طلعت آخر 7 أيام، من كل المستودعات.","اضغط على أي درب تشوف ورقته كاملة، و🖨 تطبعها.","فوق تكدر تختار سائق معيّن."]}catch(e){}
 setTimeout(function(){drhLoad()},6000);
+
+</script>
+<script>
+/* v210: ورقة السائق — الاسم الثاني والملاحظات */
+function dvXSrc(k){try{var a=String(k||"").split(":");if(a[0]=="j"){var d=J[a[1]]&&J[a[1]].data;if(d)return {ref:d.ref||"",nt:d.nt||""}}else if(a[0]=="s"){var r=null;Object.keys(J).forEach(function(n){var d=J[n]&&J[n].data;if(d&&d.sid==a[1])r=d});if(r)return {ref:r.ref||"",nt:r.nt||""}}else if(a[0]=="t"){var t=window.T&&window.T[a[1]]&&window.T[a[1]].data;if(t)return {ref:t.ref||"",nt:t.nt||""}}}catch(e){}return null}
+function dvXFill(x){if(!x||x.ref!=null&&x.nt!=null)return x;var s=dvXSrc(x.k);if(s){if(x.ref==null)x.ref=s.ref;if(x.nt==null)x.nt=s.nt}return x}
+var _dvLines210=dvLines;dvLines=function(){var X=_dvLines210.apply(this,arguments);try{[X.O,X.M].forEach(function(A){A.forEach(dvXFill)})}catch(e){}return X};
+function dvXGk(x){var a=String(x.k||"").split(":");return a[0]+":"+a[1]}
+dvSheet=function(d){var K={inv:"① فواتير المدير (مباشرة لعويريج)",shop:"② فواتير محل أبو نور",tri:"① فواتير طلبها المجهز",tr:"② طلبات نقل لمستودع"},rows=(d.rows||[]).map(function(x){return dvXFill(Object.assign({},x))}),ty=d.ty||(rows.some(function(x){return dvTy(x)=="d"})?"d":"t"),td='<td style="border:1px solid #222;padding:4px;vertical-align:top">',
+ h='<div dir="rtl" style="color:#111;font-family:system-ui,sans-serif"><div style="display:flex;justify-content:space-between;border-bottom:3px solid #111;padding-bottom:6px"><div><b style="font-size:20px">شركة آفاق اليسر</b><br>مستودع '+E(d.whn||"")+'</div><div style="text-align:left"><b style="font-size:22px">ورقة السائق</b><br><b>'+(ty=="d"?"فواتير مباشرة":"قائمة النقل")+'</b></div></div>'+
+ '<div style="display:flex;gap:18px;flex-wrap:wrap;margin:6px 0;font-size:14px"><span>التاريخ: <b>'+new Date(d.at).toLocaleString("ar-IQ")+'</b></span><span>جهّزها: <b>'+E(d.by||"")+'</b></span><span>السائق: <b>'+E(d.drv||"")+'</b></span></div>';
+ (ty=="d"?["inv","shop"]:["tri","tr"]).forEach(function(k){var R=rows.filter(function(x){return x.kind==k});if(!R.length)return;var seen={};
+  h+='<div style="background:#111;color:#fff;padding:4px 8px;font-weight:700;margin-top:6px">'+K[k]+'</div><table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="background:#eee">'+["#","المادة","الكمية","الزبون","الاسم الثاني","المحافظة","النقليات","ملاحظات","✓"].map(function(x){return '<th style="border:1px solid #222;padding:4px;text-align:right">'+x+'</th>'}).join("")+'</tr>'+
+  R.map(function(x,i){var g=dvXGk(x),first=!seen[g];seen[g]=1;return '<tr>'+td+(i+1)+'</td>'+td+'<b>'+E(x.n)+'</b>'+(x.no?'<br><small>فاتورة '+E(x.no)+'</small>':'')+'</td>'+td+'<b>'+E(x.q)+'</b></td>'+td+E(x.cust||"")+'</td>'+td+(x.ref?'<b>'+E(x.ref)+'</b>':'')+'</td>'+td+E(x.gov||"")+'</td>'+td+E(x.nql||"")+'</td>'+td+(first&&x.nt?'<b>📝 '+E(x.nt)+'</b>':'')+'</td>'+td+'</td></tr>'}).join("")+'</table>'});
+ if(d.miss&&d.miss.length)h+='<div style="border:1px dashed #555;padding:5px 8px;margin-top:6px;font-size:12px"><b>✕ ما انرسل (ما موجود):</b><br>'+d.miss.map(function(x){return '• '+E(x.n)+' — '+E(x.q)+(x.cust?' ('+E(x.cust)+')':'')}).join("<br>")+'</div>';
+ var Q={};rows.forEach(function(x){var k=x.nql||"بدون نقلية";Q[k]=(Q[k]||0)+1});h+='<div style="border:1px solid #111;padding:5px 8px;margin-top:6px;font-size:12px"><b>الخلاصة حسب النقليات:</b> '+Object.keys(Q).map(function(k){return E(k)+': '+Q[k]}).join(" · ")+'</div>';
+ return h+'<div style="display:flex;gap:18px;margin-top:34px;text-align:center;font-size:13px"><div style="flex:1;border-top:1px solid #000;padding-top:5px">المجهز: '+E(d.by||"")+'</div><div style="flex:1;border-top:1px solid #000;padding-top:5px">السائق: '+E(d.drv||"")+'</div><div style="flex:1;border-top:1px solid #000;padding-top:5px">ختم / توقيع النقليات</div></div></div>'};
 
 </script>
 </body>
