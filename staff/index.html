@@ -595,7 +595,7 @@ function tRecvGo(id){var t=(T[id]||{}).data;if(!t)return;var rc={},bad=0;t.rows.
  TRC="";var n=Object.keys(rc).length;return tPut(id,function(f){if(f.status!="sent")return;f.status="recv";f.recvBy=CFG.name;f.recvAt=Date.now();if(n)f.rc=rc},n?"✅ تم الاستلام — انسجل فرق بـ"+n+" صنف عند المدير":"✅ تم الاستلام")}
 
 /* ===== رقم نسخة تطبيق المجهزين + يتحدث وحده إذا اكو نسخة أحدث ===== */
-var STF_VER="v186";
+var STF_VER="v208";
 function stfVN(v){return parseInt(String(v||"").replace(/\D/g,""))||0}
 var _render41=render;render=function(){var r=_render41.apply(this,arguments);try{var w=$("who");if(w&&w.textContent.indexOf(STF_VER)<0)w.insertAdjacentHTML("beforeend",' <small style="opacity:.7;font-size:11px">· '+STF_VER+'</small>')}catch(e){}return r};
 async function stfUpdChk(){try{var r=await fetch("./index.html?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;var t=await r.text(),v=(t.match(/STF_VER="([^"]+)"/)||[])[1];if(!v||stfVN(v)<=stfVN(STF_VER))return;
@@ -2060,6 +2060,34 @@ if(typeof drSave=="function"){var _drSave205=drSave;drSave=function(fn){return _
 function drCuStrip(){try{document.querySelectorAll('input[onchange^="drCu("]').forEach(function(i){var box=i.parentNode;if(!box||box.__nocu)return;box.__nocu=1;var v=[].map.call(box.querySelectorAll("input"),function(x){return x.value}).filter(function(x){return x}).join(" · ");box.outerHTML=v?'<small style="color:var(--mu);display:block;margin:6px 0 2px">🚚 '+E(v)+' <span style="opacity:.7">(من الفاتورة)</span></small>':''})}catch(e){}}
 var _render205=render;render=function(){var r=_render205.apply(this,arguments);drCuStrip();return r};
 setInterval(drCuStrip,1500);
+
+</script>
+<script>
+/* v208: 🗓 الدروب السابقة (آخر 7 أيام) — لكل المجهزين، قراءة بس */
+var DRH={f:"",busy:0,t:0};
+function drhTs(k){var t=parseInt(String(k).slice(0,8),36);return isFinite(t)?t:0}
+async function drhLoad(force){if(DRH.busy)return;if(!force&&Date.now()-DRH.t<60000)return;DRH.busy=1;try{var L=await list("drv"),lim=Date.now()-8*864e5,ch=0;for(var i=0;i<L.length;i++){var f=L[i],k=String(f.name).replace(".json","");if(k=="plan"||DVD[k])continue;var ts=drhTs(k);if(ts&&ts<lim)continue;var g=await getF("drv/"+f.name);if(g&&g.data){DVD[k]=g.data;ch=1}}
+ if(ch)localStorage.setItem("stf_dvd",JSON.stringify(DVD));DRH.t=Date.now()}catch(e){}finally{DRH.busy=0}if(V=="drh")render(1)}
+function drhList(){var lim=Date.now()-7*864e5;return Object.keys(DVD).map(function(k){var d=DVD[k];return d&&{k:k,d:d}}).filter(function(o){return o&&(o.d.at||0)>=lim&&(o.d.rows||[]).length}).sort(function(a,b){return (b.d.at||0)-(a.d.at||0)})}
+function drhDrv(d){return String(d.drv||"بدون سائق").split(" · ")[0].replace(/\s+\d+$/,"")}
+function drhDay(t){var d=new Date(t),td=new Date();var y=new Date(Date.now()-864e5);var s=function(x){return x.getFullYear()+"-"+x.getMonth()+"-"+x.getDate()};var D=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];return (s(d)==s(td)?"اليوم":s(d)==s(y)?"أمس":D[d.getDay()])+" · "+d.getDate()+"/"+(d.getMonth()+1)}
+function drhHm(t){var d=new Date(t),h=d.getHours(),m=d.getMinutes();return (h%12||12)+":"+(m<10?"0":"")+m+(h<12?" ص":" م")}
+function drhPrint(k){var o=DVK;DVK=DVD[k];try{dvPrint()}finally{DVK=o}}
+function vDrh(){drhLoad();var L=drhList(),F=DRH.f,ds={};L.forEach(function(o){ds[drhDrv(o.d)]=1});var q=function(v){return E(v).replace(/'/g,"\\'")};
+ var h='<div class="card" style="background:#17140d;color:#e6c274"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:19px">🗓 الدروب السابقة</b><button class="btn g" style="flex:0 0 auto;color:#e6c274;border-color:#e6c274" onclick="drhLoad(1)">🔄</button></div><div style="font-size:13px;opacity:.85;margin-top:4px">كل قوائم السواق اللي طلعت آخر 7 أيام — للاطلاع بس</div></div>';
+ h+='<div class="tb" style="flex-wrap:wrap"><button class="'+(!F?"on":"")+'" onclick="DRH.f=\'\';render()">الكل ('+L.length+')</button>'+Object.keys(ds).map(function(n){var c=L.filter(function(o){return drhDrv(o.d)==n}).length;return '<button class="'+(F==n?"on":"")+'" onclick="DRH.f=\''+q(n)+'\';render()">🚚 '+E(n)+' ('+c+')</button>'}).join("")+'</div>';
+ L=L.filter(function(o){return !F||drhDrv(o.d)==F});
+ if(!L.length)return h+'<div class="empty">'+(DRH.busy?"⏳ جاي يحمّل…":"ماكو دروب طلعت آخر 7 أيام")+'</div>';
+ var last="";L.forEach(function(o){var d=o.d,day=drhDay(d.at);if(day!=last){h+='<div style="font-weight:800;margin:14px 4px 6px;color:#6b5f48">📅 '+day+'</div>';last=day}
+  var cs={};(d.rows||[]).forEach(function(x){if(x.cust)cs[x.cust]=1});
+  h+='<details class="card" style="padding:10px"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b style="font-size:16px">🚚 '+E(d.drv||"")+'</b> <small style="color:var(--mu)">· '+drhHm(d.at)+'</small><br><small style="color:var(--mu)">'+(d.rows||[]).length+' سطر · '+Object.keys(cs).length+' زبون'+((d.miss||[]).length?' · <span style="color:#c0392b">✗ '+d.miss.length+' ما موجود</span>':'')+(d.whn?' · 🏬 '+E(d.whn):'')+(d.by?' · 👤 '+E(d.by):'')+'</small></span><button class="btn g" style="flex:0 0 auto" onclick="event.preventDefault();event.stopPropagation();drhPrint(\''+q(o.k)+'\')">🖨</button></summary><div style="overflow-x:auto;background:#fff;padding:8px;border-radius:8px;margin-top:8px">'+dvSheet(d)+'</div></details>'});
+ return h}
+var _render208=render;render=function(bg){if(V=="drh"){try{instUI()}catch(e){}$("m").innerHTML=vDrh();return}return _render208.apply(this,arguments)};
+var _vHome208=vHome;vHome=function(){var h=_vHome208.apply(this,arguments);try{var n=drhList().length,t='<button class="hm-t" onclick="go(\'drh\')"><span style="font-size:30px">🗓</span><div><div class="l">الدروب السابقة</div><div class="n" style="color:#6b5f48">'+(n?n+" قائمة · 7 أيام":"آخر 7 أيام")+'</div></div></button>';var i=h.lastIndexOf('<button class="hm-t"');if(i<0)return h+t;var j=h.indexOf('</button>',i);return j<0?h+t:h.slice(0,j+9)+t+h.slice(j+9)}catch(e){return h}};
+var _vMore208=vMore;vMore=function(){var h=_vMore208.apply(this,arguments),b='<button class="hm-a" style="width:100%;justify-content:flex-start;padding:0 16px;margin-bottom:10px;height:68px" onclick="go(\'drh\')"><span style="font-size:26px;width:32px;text-align:center">🗓</span><div style="text-align:right"><div>الدروب السابقة</div><div style="font-size:12px;color:var(--mu);font-weight:400">قوائم السواق آخر 7 أيام</div></div></button>';var i=h.indexOf('<button');return i<0?h+b:h.slice(0,i)+b+h.slice(i)};
+try{SMV.drh="الدروب السابقة"}catch(e){}
+try{HELP.drh=["🗓 الدروب السابقة","كل قوائم السواق اللي طلعت آخر 7 أيام، من كل المستودعات.","اضغط على أي درب تشوف ورقته كاملة، و🖨 تطبعها.","فوق تكدر تختار سائق معيّن."]}catch(e){}
+setTimeout(function(){drhLoad()},6000);
 
 </script>
 </body>
