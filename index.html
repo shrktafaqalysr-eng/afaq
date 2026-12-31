@@ -621,5 +621,130 @@ try{renderGrid()}catch(e){}
  var CC=curCat;var _rg=renderGrid;renderGrid=function(){var r=_rg.apply(this,arguments);if(curCat!==CC){var into=curCat!=null&&CC==null;CC=curCat;if(into)window.scrollTo(0,0);sync()}return r};
  paint()}catch(e){}})();
 </script>
+<script>
+(function BOT_CODE(){try{
+ var ME="afq_botme",BU="afq_botu",UK="afq_botuk";
+ function g(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
+ function s(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+ function E(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+ function el(i){return document.getElementById(i)}
+ function F(x){try{return N(x)}catch(e){return Math.round(x).toLocaleString("en-US")}}
+ var CFG=window.AFQ_BOT||{};
+ /* ---------- الكتابة العربية ---------- */
+ function nz(t){t=String(t||"").replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d)}).replace(/[۰-۹]/g,function(d){return "۰۱۲۳۴۵۶۷۸۹".indexOf(d)});
+  return t.replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/گ/g,"ك").replace(/چ/g,"ج").replace(/پ/g,"ب").replace(/ڤ/g,"ف").toLowerCase().replace(/[^\u0621-\u064Aa-z0-9.]+/g," ").replace(/\s+/g," ").trim().replace(/(\d+(?:\.\d+)?) ?(متر|م|سم|ملم|مم)(?= |$)/g,function(a,n,u){return n+(u=="متر"?"م":u=="مم"?"ملم":u)})}
+ var SY={};function syLoad(){SY={};try{(CFG.sy||[]).forEach(function(r){var a=nz(r[0]),b=nz(r[1]);if(a&&b&&a!=b)SY[a]=b})}catch(e){}}syLoad();
+ function stem(w){if(SY[w])return SY[w];if(w.length>4&&w.indexOf("ال")==0){var x=w.slice(2);return SY[x]||x}if(w.length>3&&w[0]=="و"&&!/^\d/.test(w)){var y=w.slice(1);if(SY[y])return SY[y]}return w}
+ function toks(t){return nz(t).split(" ").filter(Boolean).map(stem)}
+ var NW={"واحد":1,"وحده":1,"فرد":1,"اثنين":2,"اثنان":2,"ثنين":2,"تنين":2,"ثلاث":3,"ثلاثه":3,"تلاث":3,"تلاثه":3,"اربع":4,"اربعه":4,"خمس":5,"خمسه":5,"سته":6,"ست":6,"سبع":7,"سبعه":7,"ثمان":8,"ثمانيه":8,"ثمنيه":8,"تمنيه":8,"تسع":9,"تسعه":9,"عشر":10,"عشره":10,"درزن":12,"دزينه":12,"عشرين":20,"ثلاثين":30,"تلاثين":30,"اربعين":40,"خمسين":50,"ستين":60,"سبعين":70,"ثمانين":80,"تسعين":90,"ميه":100,"مئه":100,"ميتين":200,"مئتين":200};
+ var CT={"كارتون":1,"كارتونه":1,"كرتون":1,"كرتونه":1,"كراتين":1,"كارتونات":1,"صندوق":1,"باكيت":1};
+ var UNIT={"قطعه":1,"قطع":1,"حبه":1,"حبات":1,"عدد":1,"متر":0,"كيس":1,"اكياس":1};
+ var FIL={"اريد":1,"اريده":1,"ابي":1,"ابغي":1,"بدي":1,"اطلب":1,"ارسل":1,"ارسلي":1,"ارسلولي":1,"دزلي":1,"دزولي":1,"دز":1,"عندكم":1,"عدكم":1,"موجود":1,"لو":1,"سمحت":1,"رجاء":1,"رجاءا":1,"من":1,"حبيبي":1,"اخي":1,"اخوي":1,"ايضا":1,"هم":1,"كمان":1,"شي":1,"منه":1,"منها":1,"نوع":1,"تكفي":1,"الله":1,"يخليك":1,"مال":1,"ماله":1,"مالت":1,"اكو":1,"عدك":1,"عندك":1,"زين":1,"وياه":1,"ويا":1,"على":1,"اله":1,"الي":1,"لي":1};
+ var RM={"شيل":1,"احذف":1,"الغي":1,"بدون":1,"امسح":1,"اشطب":1,"شيلو":1,"شيله":1,"نزل":0};
+ var ADD={"زيد":1,"ضيف":1,"اضف":1,"زود":1};
+ function num(w){if(/^\d+(\.\d+)?$/.test(w))return parseFloat(w);if(NW[w]!=null)return NW[w];return null}
+ /* ---------- المواد الظاهرة ---------- */
+ function avail(p){try{if(window.AFQ_VM=="av"&&window.grpAv&&grpAv(p.id)===false)return false}catch(e){}return true}
+ function prods(){try{return all().filter(function(p){return p&&p.n&&!p.nc&&!p.bdv&&String(p.id).indexOf("bd:")!=0})}catch(e){return []}}
+ var IX=null,IXN=-1;function ix(){var L=prods();if(IX&&IXN==L.length)return IX;IXN=L.length;var AL=CFG.al||{};
+  IX=L.map(function(p){var names=[p.n+(p.gc&&String(p.n).indexOf(p.gc)<0?" "+p.gc:"")];var a=AL[p.id];if(a)String(a).split(/[,،\n]/).forEach(function(x){x=x.trim();if(x)names.push(x)});
+   return {p:p,N:names.map(function(n){return toks(n)}),C:toks(p.cat||"")}});return IX}
+ function tokSc(q,t){if(q==t)return 3;if(q.length>=2&&t.length>=2&&(t.indexOf(q)==0||q.indexOf(t)==0))return Math.min(q.length,t.length)>=3?2.2:1.4;if(q.length>=3&&t.indexOf(q)>=0)return 1.2;if(q.length>=4&&t.length>=4){var d=lev(q,t);if(d<=1)return 2;if(d<=2&&q.length>=6)return 1.2}return 0}
+ function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;var m=[],i,j;for(i=0;i<=a.length;i++){m[i]=[i]}for(j=0;j<=b.length;j++)m[0][j]=j;for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]==b[j-1]?0:1));return m[a.length][b.length]}
+ function score(Q,x){var best=0;x.N.forEach(function(T){var sum=0,hit=0,used={};Q.forEach(function(q){var b=0,bi=-1;T.forEach(function(t,i){var v=tokSc(q,t);if(v>b){b=v;bi=i}});if(b==0)x.C.forEach(function(t){var v=tokSc(q,t)*.6;if(v>b)b=v});if(b>0){hit++;if(bi>=0)used[bi]=1}sum+=b});
+   if(!hit)return;var cov=sum/(3*Q.length),pc=Object.keys(used).length/Math.max(1,T.length),v=cov*.8+pc*.2;if(hit<Q.length)v*=.75+.25*hit/Q.length;if(v>best)best=v});return best}
+ function find(Q){var R=ix().map(function(x){return {p:x.p,v:score(Q,x)}}).filter(function(r){return r.v>=.34}).sort(function(a,b){return b.v-a.v});if(!R.length)return {none:1};
+  var top=R[0].v,C=R.filter(function(r){return r.v>=top*.9&&r.v>=.5});if(!C.length)return {none:1,weak:R.slice(0,4)};
+  if(C.length==1||top>=.97&&C[1].v<top*.97)return {one:C[0].p};return {many:C.slice(0,8).map(function(r){return r.p})}}
+ /* ---------- فهم الرسالة ---------- */
+ function segs(t){t=String(t||"").replace(/\s+و\s+/g," | ").replace(/\s+و(?=\d|[٠-٩])/g," | ");var parts=t.split(/[\n،,+|؛;]+/),O=[];
+  parts.forEach(function(p){var T=nz(p).split(" ").filter(Boolean),cur=[],hasN=0,hasW=0;T.forEach(function(w){var isN=num(w)!=null&&!FIL[w];if(isN&&hasN&&hasW){O.push(cur.join(" "));cur=[];hasN=0;hasW=0}cur.push(w);if(isN)hasN=1;else if(!CT[w]&&!FIL[w])hasW=1});if(cur.length)O.push(cur.join(" "))});return O.filter(Boolean)}
+ function parse(seg){var T=nz(seg).split(" ").filter(Boolean),mode="set",q=null,ct=0,W=[];
+  T.forEach(function(w,i){if(i==0&&RM[w]){mode="rm";return}if(i==0&&ADD[w]){mode="add";return}if(CT[w]){ct=1;return}
+   if(q==null){var n=num(w);if(n!=null){q=n;return}var mm=w.match(/^(\d+(?:\.\d+)?)م$/);if(mm&&!W.length&&i<=1){q=parseFloat(mm[1]);return}}
+   if(UNIT[w]!=null||FIL[w])return;W.push(stem(w))});
+  return {mode:mode,q:q,ct:ct,W:W,raw:seg}}
+ /* ---------- السلة ---------- */
+ function setP(p,q,ct,mode){var id=p.id,k=p.ctn||0;q=Math.max(0,Math.round(q||0));
+  if(ct&&k){var c0=qc[id]||0,c=mode=="add"?c0+q:q;qty[id]=lo(id,p)+c*k;qc[id]=c}
+  else{var st=p.step||1,l0=lo(id,p),l=mode=="add"?l0+q:q;if(st>1)l=Math.ceil(l/st)*st;qty[id]=l+(qc[id]||0)*k}
+  s(BU,1);try{cl(id)}catch(e){if(!qty[id])delete qty[id];try{renderGrid();upd()}catch(x){}}}
+ function line(p){var c=qty[p.id]||0;if(!c)return "";var k=p.ctn||0,cq=qc[p.id]||0,lw=c-cq*k,a=0;try{a=cost(p,c)}catch(e){}
+  return (cq?cq+" "+(p.u2||"كارتونة")+(lw?" + "+lw:""):c)+" "+(cq&&!lw?"":(p.unit||""))+(a?" — "+F(a)+" د.ع":"")}
+ /* ---------- الواجهة ---------- */
+ var B={pend:null,step:null};
+ function css(){if(el("botcss"))return;var st=document.createElement("style");st.id="botcss";st.textContent=
+  "#botov{position:fixed;inset:0;z-index:200;background:var(--bg,#faf7f0);display:flex;flex-direction:column;color:var(--tx,#1d1a12)}#botov .bh{background:#17140d;color:#e6c274;padding:12px 14px calc(12px);display:flex;align-items:center;gap:10px}#botov .bh b{flex:1;font-size:17px}#botov .bh button{background:none;border:1px solid #e6c274;color:#e6c274;border-radius:10px;width:40px;height:40px;font-size:18px}"+
+  "#botms{flex:1;overflow:auto;padding:12px 10px 4px}.bm{max-width:86%;margin:6px 0;padding:9px 12px;border-radius:16px;line-height:1.7;font-size:15px;white-space:pre-wrap;word-break:break-word}.bm.a{background:var(--card,#fff);border:1px solid var(--ln,#e6dcc4);border-top-right-radius:4px}.bm.u{background:#dcf3d0;color:#1d1a12;margin-right:auto;border-top-left-radius:4px}"+
+  ".bch{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.bch button,.bch a{border:1.5px solid var(--ac,#b8892b);background:var(--card,#fff);color:var(--tx,#1d1a12);border-radius:18px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none}.bch .pr{background:var(--ac,#b8892b);color:#fff;font-weight:800}.bch .na{opacity:.5;text-decoration:line-through}"+
+  "#botin{display:flex;gap:8px;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--ln,#e6dcc4);background:var(--card,#fff)}#botin textarea{flex:1;min-height:44px;max-height:120px;border:1px solid var(--ln,#e6dcc4);border-radius:14px;padding:10px;font:inherit;font-size:16px;resize:none;background:var(--bg,#fff);color:inherit}#botin button{width:52px;border:0;border-radius:14px;background:var(--ac,#b8892b);color:#fff;font-size:20px}"+
+  ".bsum{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}.bsum td{border-top:1px solid var(--ln,#e6dcc4);padding:5px 2px;vertical-align:top}#botpill{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 10px;padding:12px;border-radius:14px;border:1.5px dashed var(--ac,#b8892b);background:var(--card,#fff);color:var(--tx,#1d1a12);font:inherit;font-weight:800;font-size:15px;cursor:pointer}";document.head.appendChild(st)}
+ function say(h,chips,who){var m=el("botms");if(!m)return;var d=document.createElement("div");d.className="bm "+(who||"a");d.innerHTML=h;m.appendChild(d);if(chips&&chips.length){var c=document.createElement("div");c.className="bch";c.innerHTML=chips.join("");m.appendChild(c)}setTimeout(function(){m.scrollTop=m.scrollHeight},30)}
+ function chip(lbl,js,cls){return '<button type="button" class="'+(cls||"")+'" onclick="'+E(js)+'">'+lbl+'</button>'}
+ var GOV=["بغداد","البصرة","نينوى","أربيل","النجف","كربلاء","بابل","ذي قار","الأنبار","ديالى","كركوك","صلاح الدين","واسط","ميسان","القادسية","المثنى","دهوك","السليمانية"];
+ window.botOpen=function(){css();var o=el("botov");if(!o){o=document.createElement("div");o.id="botov";o.innerHTML='<div class="bh"><span style="font-size:24px">🤖</span><b>موظف آفاق اليسر<br><small style="font-weight:400;font-size:12px;opacity:.85">اكتبلي طلبك وأنا أرتبه</small></b><button type="button" onclick="botX()" aria-label="سكّر">✕</button></div><div id="botms"></div><div id="botin"><textarea id="bott" rows="1" placeholder="اكتب طلبك هنا…"></textarea><button type="button" onclick="botSend()">➤</button></div>';document.body.appendChild(o);
+   el("bott").addEventListener("keydown",function(e){if(e.key=="Enter"&&!e.shiftKey){e.preventDefault();botSend()}});
+   try{history.pushState({afqbot:1},"")}catch(e){}hello()}else o.style.display="flex";setTimeout(function(){try{el("bott").focus()}catch(e){}},200)};
+ window.botX=function(){var o=el("botov");if(o)o.remove();B.pend=null;try{renderGrid();upd()}catch(e){}};
+ window.addEventListener("popstate",function(){if(el("botov"))botX()});
+ function me(){return g(ME)||{}}
+ function hello(){var m=me();if(!m.n){B.step="n";say("هلا بيك 👋 أنا الموظف الآلي مال آفاق اليسر.\nأرتبلك طلبك وأطلعلك الفاتورة بالأسعار.\n\nأول شي، <b>شنو اسمك؟</b>");return}
+  if(!m.g){B.step="g";askGov();return}greet()}
+ function askGov(){say("<b>من يا محافظة؟</b>",GOV.map(function(x){return chip(E(x),"botGov('"+x+"')")}))}
+ window.botGov=function(v){var m=me();m.g=v;s(ME,m);say(E(v),null,"u");B.step="p";say("<b>رقم تلفونك؟</b> (حتى توصلك الفاتورة واتساب)",[chip("تخطي","botPh('')")])};
+ window.botPh=function(v){var m=me();m.p=String(v||"").replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d)}).replace(/[^\d+]/g,"");if(!m.id)m.id=(Date.now().toString(36)+Math.random().toString(36).slice(2,6)).toUpperCase();s(ME,m);if(v)say(E(v),null,"u");B.step=null;greet()};
+ function greet(){var m=me();setCust();var n=Object.keys(qty).length;
+  say("أهلاً "+E(m.n)+" 🌹\nاكتبلي شنو تحتاج، مثلاً:\n<b>10 قوس ذهبي و 3 كارتون حلقات</b>\n\n• الأعداد بالأرقام أو بالحروف\n• «شيل …» حتى أشيل مادة\n• «الفاتورة» حتى أطلعلك الطلب كامل",
+   [n?chip("🧾 الفاتورة ("+n+")","botSum()","pr"):"",chip("✏️ غيّر اسمي","botMe()")].filter(Boolean))}
+ window.botMe=function(){s(ME,{id:(me().id||"")});B.step="n";say("تمام، <b>شنو اسمك؟</b>")};
+ function setCust(){var m=me();try{var c=el("cust");if(c&&m.n){c.value=m.n;if(el("cn"))el("cn").textContent=m.n}}catch(e){}}
+ window.botSend=function(){var t=el("bott"),v=String(t.value||"").trim();if(!v)return;t.value="";say(E(v),null,"u");
+  if(B.step=="n"){var m=me();m.n=v.replace(/\s+/g," ").slice(0,60);s(ME,m);B.step="g";askGov();return}
+  if(B.step=="g"){botGov(v);return}
+  if(B.step=="p"){botPh(v);return}
+  handle(v)};
+ function handle(v){var n=nz(v);
+  if(/^(الفاتوره|فاتوره|خلص|خلصت|بس|تم|كافي|هذا كل شي|هذا هو|شوفني|اعرض)$/.test(n)){botSum();return}
+  if(/^(امسح الكل|امسح كلشي|صفر|الغي الطلب|الغي كلشي|ابدي من جديد)$/.test(n)){qty={};qc={};try{pov={}}catch(e){}try{renderGrid();upd()}catch(e){}say("🗑 فرّغت الطلب — اكتب من جديد");return}
+  if(/^(مرحبا|هلو|هلا|السلام عليكم|سلام|شلونك|صباح الخير|مساء الخير)/.test(n)){say("هلا بيك 🌹 اكتبلي المواد اللي تحتاجها");return}
+  if(B.pend&&/^\d+$/.test(n)&&B.pend.many){var i=parseInt(n)-1;if(B.pend.many[i]){botPick(B.pend.many[i].id);return}}
+  var S=segs(v),out=[],asks=[],miss=[];
+  S.forEach(function(sg){var x=parse(sg);if(!x.W.length){if(x.q!=null&&B.pend&&B.pend.many){B.pend.q=x.q;out.push("تمام، "+x.q+" — اختار المادة من الأزرار");}return}
+   var r=find(x.W);
+   if(r.one){var p=r.one;if(x.mode=="rm"){if(qty[p.id]){delete qty[p.id];delete qc[p.id];try{cl(p.id)}catch(e){}out.push("🗑 شلت <b>"+E(p.n)+"</b>")}else out.push("«"+E(p.n)+"» مو بطلبك أصلاً");return}
+    if(!avail(p)){var alt=sib(p);out.push("❌ <b>"+E(p.n)+"</b> غير متوفر حالياً"+(alt.length?"\nمتوفر منه:":""));if(alt.length)asks.push({q:x.q==null?1:x.q,ct:x.ct,mode:x.mode,many:alt,raw:sg});return}
+    var qq=x.q==null?1:x.q;setP(p,qq,x.ct,x.mode);learn(x.W,p,0);out.push("✅ <b>"+E(p.n)+"</b> — "+E(line(p))+(x.q==null?"\n<small>ما كتبت العدد، حطيت 1 — اكتب العدد إذا تريد غيره</small>":""));return}
+   if(r.many){var M=r.many;if(x.mode=="rm"){var inC=M.filter(function(p){return qty[p.id]});if(inC.length==1){var p2=inC[0];delete qty[p2.id];delete qc[p2.id];try{cl(p2.id)}catch(e){}out.push("🗑 شلت <b>"+E(p2.n)+"</b>");return}}
+    asks.push({q:x.q==null?1:x.q,ct:x.ct,mode:x.mode,many:M,raw:sg,W:x.W});return}
+   if(r.weak&&r.weak.length&&x.mode!="rm"){asks.push({q:x.q==null?1:x.q,ct:x.ct,mode:x.mode,many:r.weak.map(function(z){return z.p}),raw:sg,W:x.W,sug:1});return}
+   miss.push({raw:sg,k:x.W.join(" ")})});
+  if(out.length)say(out.join("\n"));
+  if(miss.length){var uk=g(UK)||[];miss.forEach(function(m){if(m.k&&uk.indexOf(m.k)<0)uk.push(m.k)});s(UK,uk.slice(-20));say("❌ "+miss.map(function(m){return "«"+E(m.k||m.raw)+"»"}).join("، ")+" غير متوفر"+(miss.length>1?"ة":"")+" عدنا حالياً\n<small>إذا تقصد مادة ثانية اكتب اسمها بطريقة ثانية، أو دوّرها بالمواد</small>")}
+  if(asks.length){B.pend=asks[0];B.queue=asks.slice(1);askMany()}
+  else if(out.length&&!miss.length)say("شنو بعد؟ 🙂",[chip("🧾 الفاتورة ("+Object.keys(qty).length+")","botSum()","pr")])}
+ function sib(p){if(!p.g)return [];return prods().filter(function(x){return x.g==p.g&&x.id!=p.id&&avail(x)})}
+ function askMany(){var a=B.pend;if(!a)return;var M=a.many,grp=M.every(function(p){return p.g&&p.g==M[0].g});
+  say((a.raw?"«"+E(a.raw)+"» — ":"")+(a.sug?"<b>هل تقصد؟</b>":grp?"<b>أي لون/نوع؟</b>":"<b>تقصد يا وحدة؟</b>")+" (العدد: "+a.q+(a.ct?" كارتون":"")+")",M.map(function(p,i){var na=!avail(p);var nt="";try{nt=note(p)}catch(e){}return chip((i+1)+") "+E(grp&&p.gc?p.gc:p.n)+(nt&&!grp?" <small>· "+E(nt)+"</small>":"")+(na?" <small>(غير متوفر)</small>":""),na?"botNA()":"botPick('"+String(p.id).replace(/'/g,"\\'")+"')",na?"na":"")}).concat([chip("ولا وحدة","botPick('')")]))}
+ window.botNA=function(){say("هذا غير متوفر حالياً — اختار غيره 🙏")};
+ window.botPick=function(id){var a=B.pend;if(!a)return;B.pend=null;if(id){var p=gp(id);if(p){setP(p,a.q,a.ct,a.mode);learn(a.W||[],p,1);say("✅ <b>"+E(p.n)+"</b> — "+E(line(p)))}}else{if(a.sug){var uk=g(UK)||[],kk=(a.W||[]).join(" ")||a.raw;if(uk.indexOf(kk)<0)uk.push(kk);s(UK,uk.slice(-20));say("❌ «"+E(a.raw||"")+"» غير متوفر عدنا حالياً")}else say("تمام، ما ضفت شي من «"+E(a.raw||"")+"»")}
+  if(B.queue&&B.queue.length){B.pend=B.queue.shift();askMany();return}say("شنو بعد؟ 🙂",[chip("🧾 الفاتورة ("+Object.keys(qty).length+")","botSum()","pr")])};
+ /* المختار من بين أكثر من مادة: يوصل للمدير اقتراح «اسم ثاني» */
+ var LR={};function learn(W,p,picked){if(!picked||!W||!W.length)return;LR[W.join(" ")]=p.id}
+ window.botSum=function(){setCust();var L=[],t=0;all().forEach(function(p){var c=qty[p.id];if(!c)return;var a=0;try{a=cost(p,c)}catch(e){}t+=a;L.push('<tr><td>'+E(p.n)+'</td><td style="white-space:nowrap"><b>'+E(line(p).split(" — ")[0])+'</b></td><td style="text-align:left;white-space:nowrap">'+(a?F(a):"")+'</td></tr>')});
+  if(!L.length){say("الطلب بعده فارغ — اكتبلي المواد 🙂");return}var m=me(),wa=el("wa"),ph=wa&&wa.dataset.n||"";
+  say("🧾 <b>طلبك يا "+E(m.n||"")+"</b><table class='bsum'>"+L.join("")+(t?"<tr><td colspan='2'><b>المجموع</b></td><td style='text-align:left'><b>"+F(t)+" د.ع</b></td></tr>":"")+"</table>"+(m.g?"<small>📍 "+E(m.g)+"</small>":""),
+   window.AFQ_BOT_TEST?[chip("📥 جرّب الاستيراد بالمدير","botTestImp()","pr"),chip("✏️ أضيف بعد","document.getElementById(\'bott\').focus()")]:[ph?'<a class="btn wb pr" data-n="'+E(ph)+'" target="_blank" rel="noopener" href="#" onclick="return botWa(this)">📲 أرسل الطلب واتساب</a>':chip("📲 أرسل الطلب","botX();tab(2)","pr"),chip("📄 شوف الفاتورة","botX();tab(2)"),chip("✏️ أضيف بعد","document.getElementById(\'bott\').focus()")]);try{waLink()}catch(e){}};
+ window.botTestImp=function(){setCust();try{parent.postMessage({afqbot:waMsg()},"*")}catch(e){}say("📥 انرسل للمدير — شوف شباك الاستيراد")};
+ window.botWa=function(a){setCust();var ok=false;try{ok=waGo(a)}catch(e){ok=false}if(ok){setTimeout(function(){say("✅ انرسل طلبك للشركة — يوصلك التأكيد والفاتورة واتساب. شكراً 🌹")},800)}return ok};
+ /* رسالة الطلب: المحافظة + الرقم + رمز الموظف الآلي + اللي ما فهمه */
+ var _wm=waMsg;waMsg=function(){var t=_wm.apply(this,arguments);try{if(!g(BU))return t;var m=me(),a=t.split("\n"),i=a.findIndex(function(x){return x.indexOf("الزبون:")==0});var add=[];if(m.g)add.push("المحافظة: "+m.g);if(m.p)add.push("الرقم: "+m.p);add.push("🤖 الطلب من الموظف الآلي");
+   if(i>=0)a.splice(i+1,0,add.join("\n"));t=a.join("\n");var uk=g(UK)||[],lr=Object.keys(LR).map(function(k){return k+"="+LR[k]});if(uk.length)t+="\n❓ ما فهمها: "+uk.join(" ؛ ");if(lr.length)t+="\nAFQL:"+encodeURIComponent(lr.join("|"));t+="\nAFQB:"+(m.id||"X")}catch(e){}return t};
+ var _ca=clearAll;clearAll=function(){s(BU,null);s(UK,null);LR={};return _ca.apply(this,arguments)};
+ /* الزر */
+ function pill(){try{if(!CFG.on&&!window.AFQ_BOT_TEST)return;var q=el("q");if(!q||el("botpill"))return;css();q.insertAdjacentHTML("beforebegin",'<button type="button" id="botpill" onclick="botOpen()"><span style="font-size:22px">🤖</span> اطلب بالكتابة — الموظف الآلي يرتبلك الطلب</button>')}catch(e){}}
+ pill();setInterval(pill,3000);
+ window.addEventListener("message",function(e){try{if(e.data&&e.data.afqbotOpen&&window.AFQ_BOT_TEST)botOpen()}catch(x){}});
+}catch(e){}})();
+</script>
 </body>
 </html>
